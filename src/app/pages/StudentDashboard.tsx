@@ -26,6 +26,7 @@ export function StudentDashboard({
   const [tab, setTab] = useState<"purchases" | "cart" | "saved">("purchases");
   const [viewingPaper, setViewingPaper] = useState<Paper | null>(null);
   const [viewerUrl, setViewerUrl] = useState("");
+  const [viewerType, setViewerType] = useState("");
   const [viewerLoading, setViewerLoading] = useState(false);
   const [viewerError, setViewerError] = useState("");
   const cartTotal = cartPapers.reduce((sum, paper) => sum + paper.price, 0);
@@ -42,6 +43,7 @@ export function StudentDashboard({
   useEffect(() => {
     if (!viewingPaper?.fileUrl) {
       setViewerUrl("");
+      setViewerType("");
       setViewerError("");
       return;
     }
@@ -49,6 +51,7 @@ export function StudentDashboard({
     const controller = new AbortController();
     let objectUrl = "";
     setViewerUrl("");
+    setViewerType("");
     setViewerError("");
     setViewerLoading(true);
 
@@ -73,6 +76,7 @@ export function StudentDashboard({
           throw new Error("L’aperçu n’est pas disponible pour ce format. Utilisez le bouton Télécharger pour ouvrir le sujet.");
         }
         objectUrl = URL.createObjectURL(new Blob([file], { type }));
+        setViewerType(type);
         setViewerUrl(objectUrl);
       })
       .catch(error => {
@@ -222,7 +226,8 @@ export function StudentDashboard({
             <div className="relative min-h-0 flex-1 bg-slate-100">
               {viewerLoading && <div className="absolute inset-0 z-10 grid place-items-center text-sm font-semibold text-slate-500">Chargement du sujet…</div>}
               {viewerError && <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 p-6 text-center"><p className="max-w-md text-sm font-semibold text-slate-600">{viewerError}</p><button onClick={() => downloadPaper(viewingPaper)} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white"><Download size={15}/> Télécharger le sujet</button></div>}
-              {viewerUrl && <iframe title={viewingPaper.title} src={viewerUrl} className="h-full w-full" />}
+              {viewerUrl && viewerType.startsWith("image/") && <div className="grid h-full w-full place-items-center overflow-auto p-3 sm:p-6"><img src={viewerUrl} alt={viewingPaper.title} className="max-h-full max-w-full object-contain" /></div>}
+              {viewerUrl && !viewerType.startsWith("image/") && <iframe title={viewingPaper.title} src={viewerUrl} className="h-full w-full border-0" />}
             </div>
           </div>
         </div>
