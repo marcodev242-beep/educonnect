@@ -323,11 +323,23 @@ export const isSuccessfulYabisoStatus = (data: unknown) => {
   return ['200', 'SUCCESS', 'SUCCES', 'SUCCÈS', 'REUSSI', 'RÉUSSI'].includes(status)
 }
 
+export const isInsufficientFundsYabisoStatus = (data: unknown) => {
+  const status = (findYabisoStatus(data) || '').trim().toUpperCase()
+  const code = (findYabisoCode(data) || '').trim().toUpperCase()
+  const message = (findYabisoMessage(data) || '').trim()
+  return status === '2' || code === '2' || /fonds?\s+insuffisant|solde\s+insuffisant|insufficient\s+funds/i.test(message)
+}
+
+export const getYabisoFailureMessage = (data: unknown) =>
+  isInsufficientFundsYabisoStatus(data)
+    ? 'Fonds insuffisants. Veuillez approvisionner votre compte Airtel Money puis réessayer.'
+    : 'Paiement refusé. Vérifiez votre numéro ou réessayez.'
+
 export const isFailedYabisoStatus = (data: unknown) => {
   const status = (findYabisoStatus(data) || '').trim().toUpperCase()
   const code = (findYabisoCode(data) || '').trim().toUpperCase()
   const message = (findYabisoMessage(data) || '').trim()
-  const failedValues = ['3', '0', '4', '400', '401', '403', '404', '500', 'FAILED', 'FAILED_PAYMENT', 'CANCEL', 'CANCELLED', 'REFUSED', 'DECLINED', 'REJECTED', 'ERROR']
+  const failedValues = ['2', '3', '0', '4', '400', '401', '403', '404', '500', 'FAILED', 'FAILED_PAYMENT', 'CANCEL', 'CANCELLED', 'REFUSED', 'DECLINED', 'REJECTED', 'ERROR']
   if (isPendingYabisoStatus(data)) return false
-  return failedValues.includes(status) || failedValues.includes(code) || /échec|echec|refus|failed|cancel|insufficient|solde|error|erreur|rejet|expired|expiré/i.test(message)
+  return isInsufficientFundsYabisoStatus(data) || failedValues.includes(status) || failedValues.includes(code) || /échec|echec|refus|failed|cancel|insufficient|solde|error|erreur|rejet|expired|expiré/i.test(message)
 }

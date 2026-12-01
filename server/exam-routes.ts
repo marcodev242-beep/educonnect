@@ -7,6 +7,7 @@ import { serverConfig } from './config.js'
 import { upload, uploadDirectory, resolveUploadPath } from './middleware/upload.js'
 import {
   findYabisoStatus,
+  getYabisoFailureMessage,
   getYabisoStatus,
   isFailedYabisoStatus,
   isSuccessfulYabisoStatus,
@@ -198,7 +199,10 @@ export const registerExamRoutes = (deps: ExamRouteDeps): void => {
         client.release()
       }
       if (!finalStatus) throw new Error(`Paiement introuvable (${reference})`)
-      return res.json({ status: finalStatus })
+      return res.json({
+        status: finalStatus,
+        ...(finalStatus === 'FAILED' ? { message: getYabisoFailureMessage(providerStatus) } : {}),
+      })
     } catch (error) {
       console.error('Erreur vérification paiement examen:', error)
       res.status(502).json({ error: 'Impossible de vérifier le paiement pour le moment.' })

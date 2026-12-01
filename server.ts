@@ -15,6 +15,7 @@ import {
   findYabisoMessage,
   findYabisoReference,
   findYabisoStatus,
+  getYabisoFailureMessage,
   getYabisoStatus,
   isFailedYabisoStatus,
   isSuccessfulYabisoStatus,
@@ -1730,7 +1731,8 @@ app.post('/api/payments/yabiso-callback', async (req, res) => {
         `UPDATE transactions SET statut_paiement = $1, message_statut = $3
          WHERE (ref_interne = ANY($2::text[]) OR ref_externe = ANY($2::text[]) OR reference_groupe = ANY($2::text[]))
            AND statut_paiement IN ('PENDING', '1', '2')`,
-        [extractedStatus, referenceCandidates, paymentStatusMessage(false, false)],
+        [extractedStatus === '2' ? '3' : extractedStatus, referenceCandidates,
+          extractedStatus === '2' ? getYabisoFailureMessage(req.body) : paymentStatusMessage(false, false)],
       )
     }
     return res.json({ status: 'RECEIVED' })
@@ -1843,7 +1845,7 @@ app.post('/api/payments/yabiso-callback', async (req, res) => {
          SET statut_paiement = $2, ref_operateur = $1, message_statut = $4 
          WHERE id_transaction = ANY($3::text[])
          RETURNING id_transaction`,
-        [externalReference, extractedStatus || '3', activeTransactions.map((item: any) => item.id_transaction), paymentStatusMessage(false, true)],
+        [externalReference, '3', activeTransactions.map((item: any) => item.id_transaction), getYabisoFailureMessage(req.body)],
       )
       
       if (!updateResult.rowCount) {
@@ -2039,7 +2041,9 @@ app.get('/api/payments/:reference/status', requireAuth, async (req, res) => {
       const isSuccess = isSuccessfulYabisoStatus(yabisoStatus)
       const isFailed = isFailedYabisoStatus(yabisoStatus)
 
-      const responseMessage = paymentStatusMessage(isSuccess, isFailed)
+      const responseMessage = isFailed
+        ? getYabisoFailureMessage(yabisoStatus)
+        : paymentStatusMessage(isSuccess, false)
       
       // Mettre Ã  jour la BDD
       await client.query('BEGIN')
@@ -2047,7 +2051,7 @@ app.get('/api/payments/:reference/status', requireAuth, async (req, res) => {
       
       const updateResult = await client.query(
         `UPDATE transactions SET statut_paiement = $1, ref_operateur = $2, message_statut = $3 WHERE id_transaction = $4 RETURNING id_transaction`,
-        [status, yabisoStatus.IDTrans_Extern || null, responseMessage, transaction.id_transaction],
+        [isFailed ? '3' : status, yabisoStatus.IDTrans_Extern || null, responseMessage, transaction.id_transaction],
       )
       
       if (!updateResult.rowCount) {
@@ -2073,7 +2077,7 @@ app.get('/api/payments/:reference/status', requireAuth, async (req, res) => {
       console.log(`[YabisoPay] Transaction ${transaction.id_transaction} commise avec succÃ¨s`)
       
       res.json({
-        status,
+        status: isFailed ? '3' : status,
         message: responseMessage,
       })
     } catch (error) {
@@ -3123,7 +3127,10 @@ app.get('/api/school/subscription/payment/:reference', requireAuth, requireRole(
       }
       if (!finalStatus) throw new Error(`Paiement d'abonnement introuvable (${reference})`)
       if (finalStatus === 'SUCCESS') notifyGlobalCatalog()
-      return res.json({ status: finalStatus })
+      return res.json({
+        status: finalStatus,
+        ...(finalStatus === 'FAILED' ? { message: getYabisoFailureMessage(providerStatus) } : {}),
+      })
     }
     res.json({ status: 'PENDING' })
   } catch (error) {
