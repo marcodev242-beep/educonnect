@@ -722,7 +722,7 @@ const mapDocument = (row: any) => {
   }
 }
 
-app.get('/api/documents/:documentId/download', requireAuth, async (req, res) => {
+const servePurchasedDocument = async (req: Request, res: Response, inline = false) => {
   try {
     const auth = (req as any).auth as SessionUser
     const documentId = normalizeText(req.params.documentId)
@@ -748,30 +748,16 @@ app.get('/api/documents/:documentId/download', requireAuth, async (req, res) => 
       hasAccess = Boolean(accessResult.rowCount)
     } else {
       const accessResult = await pool.query(
-        `SELECT t.ref_externe, t.ref_interne
-         FROM paiements p
-         JOIN transactions t ON t.id_sujet = p.id_sujet
-           AND t.id_utilisateur = p.id_utilisateur
-           AND (t.ref_externe = p.reference OR t.ref_interne = p.reference)
+        `SELECT 1 FROM paiements p
          WHERE p.id_utilisateur = $1 AND p.id_sujet = $2
+         UNION ALL
+         SELECT 1 FROM transactions t
+         WHERE t.id_utilisateur = $1 AND t.id_sujet = $2
            AND t.statut_paiement IN ('SUCCESS', '200')
          LIMIT 1`,
         [auth.id, documentId],
       )
-      if (accessResult.rowCount) {
-        const references = [...new Set([accessResult.rows[0].ref_externe, accessResult.rows[0].ref_interne].filter(Boolean))]
-        for (const reference of references) {
-          try {
-            const providerStatus = await getYabisoStatus(reference)
-            if (isSuccessfulYabisoStatus(providerStatus)) {
-              hasAccess = true
-              break
-            }
-          } catch (error) {
-            console.warn(`[YabisoPay] VÃ©rification avant tÃ©lÃ©chargement impossible (${reference}):`, error)
-          }
-        }
-      }
+      hasAccess = Boolean(accessResult.rowCount)
     }
 
     if (!hasAccess) return res.status(403).json({ error: 'Paiement requis pour tÃ©lÃ©charger ce document' })
@@ -782,6 +768,12 @@ app.get('/api/documents/:documentId/download', requireAuth, async (req, res) => 
       return res.status(404).json({ error: 'Fichier du document introuvable' })
     }
 
+    if (inline) {
+      res.type(filePath)
+      return res.sendFile(filePath, error => {
+        if (error && !res.headersSent) res.status(404).json({ error: 'Fichier du document introuvable' })
+      })
+    }
     return res.download(filePath, `${documentResult.rows[0].titre || 'document'}.pdf`, error => {
       if (error && !res.headersSent) res.status(404).json({ error: 'Fichier du document introuvable' })
     })
@@ -789,7 +781,10 @@ app.get('/api/documents/:documentId/download', requireAuth, async (req, res) => 
     console.error('Erreur tÃ©lÃ©chargement document:', error)
     return res.status(500).json({ error: 'Impossible de tÃ©lÃ©charger le document' })
   }
-})
+}
+
+app.get('/api/documents/:documentId/download', requireAuth, (req, res) => servePurchasedDocument(req, res))
+app.get('/api/documents/:documentId/view', requireAuth, (req, res) => servePurchasedDocument(req, res, true))
 
 app.post('/api/auth/register', async (req, res) => {
   const client = await pool.connect()
@@ -1590,7 +1585,7 @@ app.get('/api/student/profile', async (req, res) => {
                 e.nom_etablissement, e.ville, e.telephone_contact
          FROM utilisateurs u
          LEFT JOIN etablissements e ON u.id_etablissement = e.id_etablissement
-         WHERE u.id_utilisateur = $1 AND lower(u.role) = 'eleve'
+         WHERE u.id_utilisateur = $1 AND lower(u.role) IN ('eleve', 'élève', 'student')
          LIMIT 1`,
         [studentId],
       ),

@@ -1,7 +1,8 @@
-﻿import React, { useMemo, useState } from "react";
-import { Download, Heart, BookOpen, Sparkles, GraduationCap, CheckCircle2, ArrowRight, ShoppingCart, Trash2 } from "lucide-react";
+import React, { useState } from "react";
+import { Download, Heart, BookOpen, Sparkles, ArrowRight, ShoppingCart, Trash2, Eye, X } from "lucide-react";
 import { DashboardHeader } from "../components/DashboardHeader";
 import { AuthUser, Paper } from "../types";
+import { apiUrl } from "../../lib/api";
 
 export function StudentDashboard({
   purchasedPapers,
@@ -25,6 +26,7 @@ export function StudentDashboard({
   onCheckoutCart: () => void;
 }) {
   const [tab, setTab] = useState<"purchases" | "cart" | "saved">("purchases");
+  const [viewingPaper, setViewingPaper] = useState<Paper | null>(null);
   const cartTotal = cartPapers.reduce((sum, paper) => sum + paper.price, 0);
   const downloadPaper = (paper: Paper) => {
     if (!paper.fileUrl) return;
@@ -35,16 +37,6 @@ export function StudentDashboard({
     link.click();
     link.remove();
   };
-
-  const summary = useMemo(() => {
-    const subjects = new Set(purchasedPapers.map((p) => p.subject));
-    const levels = new Set(purchasedPapers.map((p) => p.level));
-    return {
-      total: purchasedPapers.length,
-      subjects: subjects.size,
-      levels: levels.size,
-    };
-  }, [purchasedPapers]);
 
   return (
     <div className="app-shell min-h-screen">
@@ -65,22 +57,6 @@ export function StudentDashboard({
               Voir mon profil <ArrowRight size={12} />
             </button>
           </div>
-        </div>
-
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
-          {[
-            { label: "Documents", value: summary.total.toString(), icon: Download },
-            { label: "Matières", value: summary.subjects.toString(), icon: GraduationCap },
-            { label: "Niveaux", value: summary.levels.toString(), icon: CheckCircle2 },
-          ].map((item) => (
-            <div key={item.label} className="rounded-[1.5rem] border border-white/70 bg-white/80 p-4 shadow-[0_18px_50px_rgba(15,23,42,0.06)] backdrop-blur-xl">
-              <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-800">
-                <item.icon size={18} />
-              </div>
-              <p className="text-2xl font-black text-slate-900">{item.value}</p>
-              <p className="text-sm text-slate-500">{item.label}</p>
-            </div>
-          ))}
         </div>
 
         <div className="mt-6 flex gap-1 rounded-2xl border border-white/80 bg-white/85 p-1 shadow-[0_18px_50px_rgba(15,23,42,0.08)] backdrop-blur-xl">
@@ -129,8 +105,11 @@ export function StudentDashboard({
                     <p className="truncate text-sm font-black text-slate-800">{p.title}</p>
                     <p className="mt-1 text-xs text-slate-500">{p.level} · {p.subject}</p>
                   </div>
-                  <button onClick={() => downloadPaper(p)} disabled={!p.fileUrl} className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-3 py-2 text-[11px] font-black uppercase tracking-[0.18em] text-white transition-colors hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-300">
-                    <Download size={11} /> PDF
+                  <button onClick={() => setViewingPaper(p)} disabled={!p.fileUrl} className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 py-2 text-[11px] font-black uppercase tracking-[0.12em] text-emerald-800 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:text-slate-300">
+                    <Eye size={12} /> Consulter
+                  </button>
+                  <button onClick={() => downloadPaper(p)} disabled={!p.fileUrl} className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-3 py-2 text-[11px] font-black uppercase tracking-[0.12em] text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300">
+                    <Download size={11} /> Télécharger
                   </button>
                 </div>
               </div>
@@ -185,6 +164,18 @@ export function StudentDashboard({
           </div>
         )}
       </div>
+      {viewingPaper && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label={`Consultation de ${viewingPaper.title}`}>
+          <div className="flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
+              <p className="min-w-0 flex-1 truncate text-sm font-black text-slate-800">{viewingPaper.title}</p>
+              <button onClick={() => downloadPaper(viewingPaper)} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white"><Download size={14}/> Télécharger</button>
+              <button onClick={() => setViewingPaper(null)} aria-label="Fermer" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X size={18}/></button>
+            </div>
+            <iframe title={viewingPaper.title} src={apiUrl(viewingPaper.fileUrl!.replace("/download", "/view"))} className="min-h-0 flex-1 bg-slate-100" />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

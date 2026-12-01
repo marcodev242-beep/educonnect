@@ -82,11 +82,15 @@ export const registerExamRoutes = (deps: ExamRouteDeps): void => {
     return exam
   }
 
-  const sendExamFile = (storedPath: string, res: Response, downloadName?: string) => {
+  const sendExamFile = (storedPath: string, res: Response, downloadName?: string, inline = false) => {
     const uploadsRoot = uploadDirectory
     const filePath = resolveUploadPath(storedPath || '')
     if (!storedPath || !filePath.startsWith(`${uploadsRoot}${path.sep}`) || !fs.existsSync(filePath)) {
       return res.status(404).json({ error: 'Fichier introuvable' })
+    }
+    if (inline) {
+      res.type(filePath)
+      return res.sendFile(filePath)
     }
     return res.download(filePath, downloadName || path.basename(filePath))
   }
@@ -648,7 +652,7 @@ export const registerExamRoutes = (deps: ExamRouteDeps): void => {
         if (now >= new Date(exam.date_fin).getTime()) return res.status(410).json({ error: 'La session est terminée.' })
       }
       const files = Array.isArray(exam.fichiers_sujets) ? exam.fichiers_sujets : []
-      return sendExamFile(files[0]?.url || exam.url_sujet, res, files[0]?.name)
+      return sendExamFile(files[0]?.url || exam.url_sujet, res, files[0]?.name, req.query.inline === '1')
     } catch (error) {
       console.error('Erreur téléchargement sujet examen:', error)
       return res.status(500).json({ error: 'Impossible de télécharger le sujet' })
@@ -674,7 +678,7 @@ export const registerExamRoutes = (deps: ExamRouteDeps): void => {
       const fileIndex = Number(req.params.fileIndex)
       const file = files[fileIndex] || (fileIndex === 0 && exam.url_sujet !== '#' ? { url: exam.url_sujet, name: undefined } : null)
       if (!file) return res.status(404).json({ error: 'Fichier de sujet introuvable' })
-      return sendExamFile(file.url, res, file.name)
+      return sendExamFile(file.url, res, file.name, req.query.inline === '1')
     } catch (error) {
       console.error('Erreur téléchargement page sujet:', error)
       return res.status(500).json({ error: 'Impossible de télécharger le fichier du sujet' })
