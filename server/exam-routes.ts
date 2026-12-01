@@ -273,6 +273,14 @@ export const registerExamRoutes = (deps: ExamRouteDeps): void => {
       const subjectFiles = (req.files as Express.Multer.File[] | undefined) ?? []
       if (subjectFiles.length === 0) return res.status(400).json({ error: 'Ajoutez au moins un fichier au sujet (PDF ou image).' })
 
+      const classSubjectPair = await pool.query(
+        'SELECT 1 FROM classes_matieres WHERE id_classe = $1 AND id_matiere = $2 LIMIT 1',
+        [classId, subjectId],
+      )
+      if (!classSubjectPair.rowCount) {
+        return res.status(400).json({ error: 'Cette matière n’est pas associée à ce niveau.' })
+      }
+
       const priceValue = Number.isFinite(prix) && prix >= 0 ? prix : 0
       const endAt = new Date(startAt.getTime() + duree * 60_000)
       const seats = Number(body.maxSeats)
@@ -334,6 +342,13 @@ export const registerExamRoutes = (deps: ExamRouteDeps): void => {
       const dureeFinale = duree
       const classId = normalizeText(body.classId) || exam.id_classe
       const subjectId = normalizeText(body.subjectId) || exam.id_matiere
+      const classSubjectPair = await pool.query(
+        'SELECT 1 FROM classes_matieres WHERE id_classe = $1 AND id_matiere = $2 LIMIT 1',
+        [classId, subjectId],
+      )
+      if (!classSubjectPair.rowCount) {
+        return res.status(400).json({ error: 'Cette matière n’est pas associée à ce niveau.' })
+      }
       const seats = body.maxSeats === undefined ? exam.places_max : (Number(body.maxSeats) > 0 ? Number(body.maxSeats) : null)
       const endAt = new Date(startAt.getTime() + dureeFinale * 60_000)
 

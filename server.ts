@@ -526,9 +526,8 @@ const normalizeIdentifier = (value: unknown) => {
   return text.startsWith('+') ? text : text.toLowerCase()
 }
 
-const otpStore = new Map<string, { code: string; expiresAt: number; purpose: 'register' | 'reset' }>()
-
-const generateOtpCode = () => String(100000 + Math.floor(Math.random() * 900000))
+const OTP_MAX_ATTEMPTS = 5
+const generateOtpCode = () => String(crypto.randomInt(100000, 1_000_000))
 
 const sendWhatsAppOtp = async (recipient: string, code: string) => {
   const accessToken = process.env.WHATSAPP_ACCESS_TOKEN
@@ -576,26 +575,76 @@ const sendEmailOtp = async (recipient: string, code: string) => {
   if (!response.ok) throw new Error(`Le service email a refuse l'envoi (${response.status})`)
 }
 
-const storeOtp = (key: string, purpose: 'register' | 'reset') => {
-  const code = generateOtpCode()
-  otpStore.set(key, {
-    code,
-    expiresAt: Date.now() + 10 * 60 * 1000,
-    purpose,
-  })
-  return code
+const storeOtp = async (key: string, purpose: 'register' | 'reset', code: string) => {
+  const salt = crypto.randomBytes(16).toString('hex')
+  const codeHash = ((await scryptAsync(code, salt, 64)) as Buffer).toString('hex')
+  await pool.query('DELETE FROM auth_otps WHERE expires_at <= NOW()')
+  const result = await pool.query(
+    `INSERT INTO auth_otps (target, purpose, salt, code_hash, attempts, expires_at)
+     VALUES ($1, $2, $3, $4, 0, NOW() + INTERVAL '10 minutes')
+     ON CONFLICT (target, purpose) DO UPDATE
+     SET salt = EXCLUDED.salt, code_hash = EXCLUDED.code_hash,
+         attempts = 0, expires_at = EXCLUDED.expires_at, created_at = NOW(),
+         request_count = CASE
+           WHEN auth_otps.request_window_started_at <= NOW() - INTERVAL '10 minutes' THEN 1
+           ELSE auth_otps.request_count + 1
+         END,
+         request_window_started_at = CASE
+           WHEN auth_otps.request_window_started_at <= NOW() - INTERVAL '10 minutes' THEN NOW()
+           ELSE auth_otps.request_window_started_at
+         END
+     WHERE auth_otps.request_window_started_at <= NOW() - INTERVAL '10 minutes'
+        OR (auth_otps.request_count < 5 AND auth_otps.created_at <= NOW() - INTERVAL '1 minute')
+     RETURNING target`,
+    [key, purpose, salt, codeHash],
+  )
+  return Boolean(result.rowCount)
 }
 
-const verifyOtp = (key: string, otp: string, purpose: 'register' | 'reset') => {
-  const entry = otpStore.get(key)
-  if (!entry || entry.purpose !== purpose) return false
-  if (Date.now() > entry.expiresAt) {
-    otpStore.delete(key)
-    return false
+const verifyOtp = async (key: string, otp: string, purpose: 'register' | 'reset') => {
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const result = await client.query(
+      `SELECT salt, code_hash, attempts, expires_at
+       FROM auth_otps WHERE target = $1 AND purpose = $2 FOR UPDATE`,
+      [key, purpose],
+    )
+    const entry = result.rows[0]
+    if (!entry) {
+      await client.query('COMMIT')
+      return false
+    }
+    if (new Date(entry.expires_at).getTime() <= Date.now()) {
+      await client.query('DELETE FROM auth_otps WHERE target = $1 AND purpose = $2', [key, purpose])
+      await client.query('COMMIT')
+      return false
+    }
+    if (Number(entry.attempts) >= OTP_MAX_ATTEMPTS) {
+      await client.query('COMMIT')
+      return false
+    }
+
+    const candidate = (await scryptAsync(normalizeText(otp), entry.salt, 64)) as Buffer
+    const expected = Buffer.from(entry.code_hash, 'hex')
+    const valid = candidate.length === expected.length && crypto.timingSafeEqual(candidate, expected)
+    if (valid) {
+      await client.query('DELETE FROM auth_otps WHERE target = $1 AND purpose = $2', [key, purpose])
+    } else {
+      const attempts = Number(entry.attempts) + 1
+      await client.query(
+        'UPDATE auth_otps SET attempts = $3 WHERE target = $1 AND purpose = $2',
+        [key, purpose, attempts],
+      )
+    }
+    await client.query('COMMIT')
+    return valid
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined)
+    throw error
+  } finally {
+    client.release()
   }
-  const valid = entry.code === normalizeText(otp)
-  if (valid) otpStore.delete(key)
-  return valid
 }
 
 const hashPassword = async (password: string) => {
@@ -947,14 +996,13 @@ app.post('/api/auth/request-otp', async (req, res) => {
     }
 
     const code = generateOtpCode()
+    const stored = await storeOtp(target, purpose, code)
+    if (!stored) return res.status(429).json({ error: 'Attendez avant de demander un nouveau code.' })
 
     if (purpose === 'reset') {
       if (email) await sendEmailOtp(email, code)
       else await sendWhatsAppOtp(phone, code)
     }
-
-    otpStore.set(target, { code, expiresAt: Date.now() + 10 * 60 * 1000, purpose })
-    if (process.env.NODE_ENV !== 'production') console.log(`OTP ${purpose} pour`, target, code)
 
     if (process.env.NODE_ENV !== 'production') {
       return res.json({ ok: true, devCode: code })
@@ -970,8 +1018,10 @@ app.post('/api/auth/request-otp', async (req, res) => {
 // Start forgot-password flow: generate a short token and save it
 app.post('/api/auth/forgot', async (req, res) => {
   try {
-    const phone = normalizePhone(req.body.phone || req.body.identifier)
-    const email = normalizeEmail(req.body.email || req.body.identifier)
+    const rawTarget = normalizeText(req.body.phone || req.body.email || req.body.identifier)
+    const isEmail = rawTarget.includes('@')
+    const phone = isEmail ? '' : normalizePhone(rawTarget)
+    const email = isEmail ? normalizeEmail(rawTarget) : normalizeEmail(req.body.email)
     const target = phone || email
 
     if (!target) return res.status(400).json({ error: 'Telephone ou email requis' })
@@ -989,8 +1039,11 @@ app.post('/api/auth/forgot', async (req, res) => {
       return res.json({ ok: true })
     }
 
-    const code = storeOtp(target, 'reset')
-    console.log('Password reset OTP for', target, code)
+    const code = generateOtpCode()
+    const stored = await storeOtp(target, 'reset', code)
+    if (!stored) return res.status(429).json({ error: 'Attendez avant de demander un nouveau code.' })
+    if (email) await sendEmailOtp(email, code)
+    else await sendWhatsAppOtp(phone, code)
 
     if (process.env.NODE_ENV !== 'production') {
       return res.json({ ok: true, devCode: code })
@@ -1006,8 +1059,10 @@ app.post('/api/auth/forgot', async (req, res) => {
 // Complete password reset using token
 app.post('/api/auth/reset', async (req, res) => {
   try {
-    const phone = normalizePhone(req.body.phone || req.body.identifier)
-    const email = normalizeEmail(req.body.email || req.body.identifier)
+    const rawTarget = normalizeText(req.body.phone || req.body.email || req.body.identifier)
+    const isEmail = rawTarget.includes('@')
+    const phone = isEmail ? '' : normalizePhone(rawTarget)
+    const email = isEmail ? normalizeEmail(rawTarget) : normalizeEmail(req.body.email)
     const otp = normalizeText(req.body.otp || req.body.token)
     const password = normalizeText(req.body.password)
     const contact = phone || email
@@ -1017,7 +1072,7 @@ app.post('/api/auth/reset', async (req, res) => {
     }
 
     const target = phone || email
-    if (!verifyOtp(target, otp, 'reset')) {
+    if (!(await verifyOtp(target, otp, 'reset'))) {
       return res.status(400).json({ error: 'Code de verification invalide ou expire' })
     }
 
@@ -1153,9 +1208,12 @@ app.put('/api/admin/niveaux/:id', async (req, res) => {
 app.delete('/api/admin/niveaux/:id', async (req, res) => {
   try {
     const id = normalizeText(req.params.id)
-    // prevent deletion if documents exist for this class
-    const docs = await pool.query('SELECT COUNT(*) AS cnt FROM sujets WHERE id_classe = $1', [id])
-    if (Number(docs.rows[0].cnt || 0) > 0) return res.status(400).json({ error: 'Impossible de supprimer: des documents sont attaches Ã  ce niveau' })
+    const content = await pool.query(
+      `SELECT EXISTS (SELECT 1 FROM sujets WHERE id_classe = $1)
+           OR EXISTS (SELECT 1 FROM examens WHERE id_classe = $1) AS in_use`,
+      [id],
+    )
+    if (content.rows[0]?.in_use) return res.status(409).json({ error: 'Impossible de supprimer ce niveau : des sujets ou examens y sont liés.' })
 
     await pool.query('BEGIN')
     await pool.query('DELETE FROM classes_matieres WHERE id_classe = $1', [id])
@@ -1236,8 +1294,12 @@ app.put('/api/admin/matieres/:id', async (req, res) => {
 app.delete('/api/admin/matieres/:id', async (req, res) => {
   try {
     const id = normalizeText(req.params.id)
-    const docs = await pool.query('SELECT COUNT(*) AS cnt FROM sujets WHERE id_matiere = $1', [id])
-    if (Number(docs.rows[0].cnt || 0) > 0) return res.status(400).json({ error: 'Impossible de supprimer: des documents sont attaches a cette matiere' })
+    const content = await pool.query(
+      `SELECT EXISTS (SELECT 1 FROM sujets WHERE id_matiere = $1)
+           OR EXISTS (SELECT 1 FROM examens WHERE id_matiere = $1) AS in_use`,
+      [id],
+    )
+    if (content.rows[0]?.in_use) return res.status(409).json({ error: 'Impossible de supprimer cette matière : des sujets ou examens y sont liés.' })
 
     await pool.query('BEGIN')
     await pool.query('DELETE FROM classes_matieres WHERE id_matiere = $1', [id])
@@ -1283,6 +1345,21 @@ app.put('/api/admin/niveaux/:id/matieres', async (req, res) => {
     }
 
     await client.query('BEGIN')
+    const removedPairInUse = await client.query(
+      `SELECT 1 FROM classes_matieres cm
+       WHERE cm.id_classe = $1
+         AND NOT (cm.id_matiere = ANY($2::text[]))
+         AND (
+           EXISTS (SELECT 1 FROM sujets s WHERE s.id_classe = cm.id_classe AND s.id_matiere = cm.id_matiere)
+           OR EXISTS (SELECT 1 FROM examens e WHERE e.id_classe = cm.id_classe AND e.id_matiere = cm.id_matiere)
+         )
+       LIMIT 1`,
+      [id, matiereIds],
+    )
+    if (removedPairInUse.rowCount) {
+      await client.query('ROLLBACK')
+      return res.status(409).json({ error: 'Impossible de retirer une matière utilisée par un sujet ou un examen.' })
+    }
     // delete ones not in new list
     await client.query(`DELETE FROM classes_matieres WHERE id_classe = $1 AND id_matiere NOT IN (${matiereIds.length ? matiereIds.map((_matiereId: string, index: number) => `$${index + 2}`).join(',') : 'NULL'})`, [id, ...matiereIds])
 
@@ -1319,6 +1396,21 @@ app.put('/api/admin/matieres/:id/classes', async (req, res) => {
     }
 
     await client.query('BEGIN')
+    const removedPairInUse = await client.query(
+      `SELECT 1 FROM classes_matieres cm
+       WHERE cm.id_matiere = $1
+         AND NOT (cm.id_classe = ANY($2::text[]))
+         AND (
+           EXISTS (SELECT 1 FROM sujets s WHERE s.id_classe = cm.id_classe AND s.id_matiere = cm.id_matiere)
+           OR EXISTS (SELECT 1 FROM examens e WHERE e.id_classe = cm.id_classe AND e.id_matiere = cm.id_matiere)
+         )
+       LIMIT 1`,
+      [id, classIds],
+    )
+    if (removedPairInUse.rowCount) {
+      await client.query('ROLLBACK')
+      return res.status(409).json({ error: 'Impossible de retirer un niveau utilisé par un sujet ou un examen de cette matière.' })
+    }
     await client.query(`DELETE FROM classes_matieres WHERE id_matiere = $1 AND id_classe NOT IN (${classIds.length ? classIds.map((_classId: string, index: number) => `$${index + 2}`).join(',') : 'NULL'})`, [id, ...classIds])
     for (const cid of classIds) {
       await client.query('INSERT INTO classes_matieres (id_classe, id_matiere) VALUES ($1, $2) ON CONFLICT DO NOTHING', [cid, id])
@@ -2416,6 +2508,14 @@ app.post('/api/teacher/upload', requireAuth, requireRole('teacher'), upload.sing
       return res.status(400).json({ error: 'MatiÃ¨re invalide pour le dÃ©pÃ´t du sujet' })
     }
 
+    const classSubjectPair = await pool.query(
+      'SELECT 1 FROM classes_matieres WHERE id_classe = $1 AND id_matiere = $2 LIMIT 1',
+      [classId, subjectId],
+    )
+    if (!classSubjectPair.rowCount) {
+      return res.status(400).json({ error: 'Cette matière n’est pas associée à ce niveau.' })
+    }
+
     if (!teacherResult.rowCount) {
       return res.status(404).json({ error: 'Enseignant introuvable' })
     }
@@ -3243,6 +3343,19 @@ const startServer = async () => {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
       CREATE INDEX IF NOT EXISTS idx_auth_sessions_expiry ON auth_sessions (expires_at);
+      CREATE TABLE IF NOT EXISTS auth_otps (
+        target TEXT NOT NULL,
+        purpose TEXT NOT NULL CHECK (purpose IN ('register', 'reset')),
+        salt TEXT NOT NULL,
+        code_hash TEXT NOT NULL,
+        attempts SMALLINT NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 5),
+        request_count SMALLINT NOT NULL DEFAULT 1 CHECK (request_count BETWEEN 1 AND 5),
+        request_window_started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        expires_at TIMESTAMPTZ NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (target, purpose)
+      );
+      CREATE INDEX IF NOT EXISTS idx_auth_otps_expiry ON auth_otps (expires_at);
     `)
     // Les routes d'examens ne sont activées qu'une fois leurs tables disponibles.
     await ensureExamSchema(pool)
