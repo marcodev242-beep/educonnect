@@ -17,6 +17,9 @@ const AdminDashboard: React.FC<{ onLogout: () => void; onFeed: () => void; user:
   const [showAllSchools, setShowAllSchools] = useState(false);
   const [withdrawals, setWithdrawals] = useState<any[]>([]);
   const [withdrawalError, setWithdrawalError] = useState('');
+  const [restoreFiles, setRestoreFiles] = useState<File[]>([]);
+  const [restoreStatus, setRestoreStatus] = useState('');
+  const [restoringFiles, setRestoringFiles] = useState(false);
 
   useEffect(() => {
     fetch('/api/admin/dashboard')
@@ -48,6 +51,31 @@ const AdminDashboard: React.FC<{ onLogout: () => void; onFeed: () => void; user:
       setWithdrawalError('');
     } catch (error) {
       setWithdrawalError(error instanceof Error ? error.message : 'Erreur inattendue');
+    }
+  };
+
+  const restoreMissingSubjectFiles = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!restoreFiles.length) {
+      setRestoreStatus('Sélectionnez les fichiers à restaurer.');
+      return;
+    }
+    const formData = new FormData();
+    restoreFiles.forEach(file => formData.append('files', file, file.name));
+    setRestoringFiles(true);
+    setRestoreStatus('');
+    try {
+      const response = await fetch('/api/admin/restore-subject-files', { method: 'POST', credentials: 'include', body: formData });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Restauration impossible');
+      setRestoreStatus(`${data.restored} fichier(s) restauré(s) sur le serveur. ${data.skipped ? `${data.skipped} fichier(s) ignoré(s).` : ''}`);
+      setRestoreFiles([]);
+      const picker = event.currentTarget.querySelector<HTMLInputElement>('input[type="file"]');
+      if (picker) picker.value = '';
+    } catch (error) {
+      setRestoreStatus(error instanceof Error ? error.message : 'Restauration impossible');
+    } finally {
+      setRestoringFiles(false);
     }
   };
 
@@ -107,6 +135,15 @@ const AdminDashboard: React.FC<{ onLogout: () => void; onFeed: () => void; user:
           <button onClick={() => setView && setView('admin-niveaux')} className="rounded-xl bg-green-600 text-white px-3 py-2 font-bold">Gérer les niveaux</button>
           <button onClick={() => setView && setView('admin-matieres')} className="rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold">Gérer les matières</button>
         </div>
+        <section className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <h2 className="text-sm font-black text-amber-950">Restaurer les fichiers de sujets manquants</h2>
+          <p className="mt-1 text-xs leading-5 text-amber-900">Choisissez les fichiers originaux depuis le dossier local <code>uploads</code>. Seuls les fichiers dont le nom correspond à un sujet ou à un examen enregistré seront copiés sur le disque Render.</p>
+          <form onSubmit={restoreMissingSubjectFiles} className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <input type="file" multiple onChange={event => setRestoreFiles(Array.from(event.target.files || []))} className="min-w-0 flex-1 rounded-lg border border-amber-200 bg-white p-2 text-xs" />
+            <button type="submit" disabled={restoringFiles || !restoreFiles.length} className="rounded-lg bg-amber-700 px-4 py-2.5 text-xs font-black text-white disabled:cursor-not-allowed disabled:opacity-50">{restoringFiles ? 'Restauration…' : `Restaurer ${restoreFiles.length || ''} fichier(s)`}</button>
+          </form>
+          {restoreStatus && <p role="status" className="mt-3 text-xs font-bold text-amber-950">{restoreStatus}</p>}
+        </section>
         <section className="mb-6 rounded-2xl border border-emerald-100 bg-white/90 p-4 shadow-sm">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div><h2 className="text-sm font-black text-slate-800">Retraits des enseignants</h2><p className="mt-0.5 text-xs text-slate-500">Effectuez le transfert Mobile Money, puis confirmez le paiement ici.</p></div>

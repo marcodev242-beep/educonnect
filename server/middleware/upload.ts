@@ -39,6 +39,8 @@ export const upload = multer({
       'application/pdf',
       'application/msword',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'text/markdown',
+      'text/plain',
       'image/jpeg',
       'image/png',
       'image/webp',

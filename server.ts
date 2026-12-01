@@ -1108,6 +1108,60 @@ app.use('/api/admin', requireAuth, requireRole('admin'))
 app.use('/api/student', requireAuth, requireRole('student', 'teacher'))
 app.use('/api/school', requireAuth, requireRole('school'))
 
+app.post('/api/admin/restore-subject-files', upload.array('files', 50), async (req, res) => {
+  const files = (req.files as Express.Multer.File[] | undefined) ?? []
+  try {
+    if (!files.length) return res.status(400).json({ error: 'Sélectionnez les fichiers à restaurer.' })
+
+    const references = await pool.query(
+      `SELECT url_fichier AS stored_path FROM sujets WHERE url_fichier IS NOT NULL AND url_fichier <> '#'
+       UNION ALL
+       SELECT url_sujet AS stored_path FROM examens WHERE url_sujet IS NOT NULL AND url_sujet <> '#'
+       UNION ALL
+       SELECT sujet->>'url' AS stored_path
+       FROM examens e
+       CROSS JOIN LATERAL jsonb_array_elements(
+         CASE WHEN jsonb_typeof(e.fichiers_sujets) = 'array' THEN e.fichiers_sujets ELSE '[]'::jsonb END
+       ) AS sujet
+       WHERE sujet->>'url' IS NOT NULL AND sujet->>'url' <> '#'`,
+    )
+    const referencedNames = new Set<string>(references.rows.map((row: { stored_path: string }) =>
+      row.stored_path.replace(/\\/g, '/').split('/').pop() || '',
+    ))
+
+    let restored = 0
+    let skipped = 0
+    for (const file of files) {
+      const fileName = path.basename(file.originalname.replace(/\\/g, '/'))
+      const temporaryPath = path.resolve(file.path)
+      if (!fileName || fileName === '.' || fileName === '..' || !referencedNames.has(fileName)) {
+        if (temporaryPath.startsWith(`${uploadDirectory}${path.sep}`) && fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath)
+        skipped += 1
+        continue
+      }
+
+      const destination = path.join(uploadDirectory, fileName)
+      if (fs.existsSync(destination)) {
+        if (temporaryPath.startsWith(`${uploadDirectory}${path.sep}`) && fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath)
+        skipped += 1
+        continue
+      }
+      if (!temporaryPath.startsWith(`${uploadDirectory}${path.sep}`)) throw new Error('Chemin temporaire de fichier invalide')
+      fs.renameSync(temporaryPath, destination)
+      restored += 1
+    }
+
+    return res.json({ ok: true, restored, skipped })
+  } catch (error) {
+    for (const file of files) {
+      const temporaryPath = path.resolve(file.path)
+      if (temporaryPath.startsWith(`${uploadDirectory}${path.sep}`) && fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath)
+    }
+    console.error('Erreur restauration des fichiers de sujets:', error)
+    return res.status(500).json({ error: 'Impossible de restaurer les fichiers sur le disque persistant.' })
+  }
+})
+
 // Admin: list all schools (etablissements)
 app.get('/api/admin/schools', async (req, res) => {
   try {

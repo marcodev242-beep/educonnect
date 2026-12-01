@@ -57,11 +57,22 @@ export function StudentDashboard({
       .then(async response => {
         if (!response.ok) throw new Error(response.status === 404 ? "Le fichier du sujet est introuvable sur le serveur." : response.status === 403 ? "Cet achat ne donne pas accès au document." : "Impossible de charger le sujet.");
         const file = await response.blob();
-        const type = file.type.toLowerCase();
+        let type = file.type.toLowerCase();
+        const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+        const startsWith = (...bytes: number[]) => bytes.every((byte, index) => signature[index] === byte);
+        if (startsWith(0x25, 0x50, 0x44, 0x46)) type = "application/pdf";
+        else if (startsWith(0x89, 0x50, 0x4e, 0x47)) type = "image/png";
+        else if (startsWith(0xff, 0xd8, 0xff)) type = "image/jpeg";
+        else if (startsWith(0x47, 0x49, 0x46, 0x38)) type = "image/gif";
+        else if (startsWith(0x52, 0x49, 0x46, 0x46) && String.fromCharCode(...signature.slice(8, 12)) === "WEBP") type = "image/webp";
+        else if (!type || type === "application/octet-stream") {
+          const textSample = new TextDecoder().decode(signature).trimStart();
+          if (textSample && !signature.some(byte => byte === 0)) type = "text/plain";
+        }
         if (!(type.includes("pdf") || type.startsWith("image/") || type.startsWith("text/"))) {
           throw new Error("L’aperçu n’est pas disponible pour ce format. Utilisez le bouton Télécharger pour ouvrir le sujet.");
         }
-        objectUrl = URL.createObjectURL(file);
+        objectUrl = URL.createObjectURL(new Blob([file], { type }));
         setViewerUrl(objectUrl);
       })
       .catch(error => {
