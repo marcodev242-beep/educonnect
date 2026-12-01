@@ -34,7 +34,6 @@ export function StudentDashboard({
     if (!paper.fileUrl) return;
     const link = document.createElement("a");
     link.href = paper.fileUrl;
-    link.download = `${(paper.title || "document").replace(/[^a-z0-9-_]+/gi, "-").toLowerCase()}.pdf`;
     document.body.appendChild(link);
     link.click();
     link.remove();

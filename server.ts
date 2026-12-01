@@ -764,7 +764,7 @@ const servePurchasedDocument = async (req: Request, res: Response, inline = fals
     if (!hasAccess) return res.status(403).json({ error: 'Paiement requis pour tÃ©lÃ©charger ce document' })
 
     const storedPath = normalizeText(documentResult.rows[0].url_fichier)
-    const storedFileResponse = await sendStoredFile(pool, storedPath, res, inline, `${documentResult.rows[0].titre || 'document'}.pdf`)
+    const storedFileResponse = await sendStoredFile(pool, storedPath, res, inline)
     if (storedFileResponse) return storedFileResponse
     const filePath = resolveUploadPath(storedPath)
     if (!storedPath || !isAllowedUploadPath(filePath) || !fs.existsSync(filePath)) {
@@ -777,7 +777,9 @@ const servePurchasedDocument = async (req: Request, res: Response, inline = fals
         if (error && !res.headersSent) res.status(404).json({ error: 'Fichier du document introuvable' })
       })
     }
-    return res.download(filePath, `${documentResult.rows[0].titre || 'document'}.pdf`, error => {
+    const subjectTitle = String(documentResult.rows[0].titre || 'document').replace(/\.[a-z0-9]{1,8}$/i, '')
+    const downloadName = `${subjectTitle}${path.extname(filePath)}`
+    return res.download(filePath, downloadName, error => {
       if (error && !res.headersSent) res.status(404).json({ error: 'Fichier du document introuvable' })
     })
   } catch (error) {

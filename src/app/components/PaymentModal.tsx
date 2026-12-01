@@ -265,7 +265,6 @@ export function PaymentModal({
                       if (!item.fileUrl) return;
                       const link = document.createElement("a");
                       link.href = item.fileUrl;
-                      link.download = `${(item.title || "document").replace(/[^a-z0-9-_]+/gi, "-").toLowerCase()}.pdf`;
                       document.body.appendChild(link);
                       link.click();
                       link.remove();
@@ -274,7 +273,7 @@ export function PaymentModal({
                   }}
                   className="primary-button w-full font-bold py-2.5 rounded-lg flex items-center justify-center gap-2 transition-colors"
                 >
-                  <Download size={15} /> Télécharger le PDF
+                  <Download size={15} /> Télécharger les sujets
                 </button>
               </div>
             </div>
