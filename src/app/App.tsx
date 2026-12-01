@@ -15,7 +15,6 @@ import AdminDashboard from "./pages/AdminDashboard";
 import AdminNiveaux from "./pages/AdminNiveaux";
 import AdminMatieres from "./pages/AdminMatieres";
 import AdminNiveauMatieres from "./pages/AdminNiveauMatieres";
-import { StudentProfilePage } from "./pages/StudentProfilePage";
 import { ExamCatalogPage } from "./pages/ExamCatalogPage";
 import { ExamDetailPage } from "./pages/ExamDetailPage";
 import { StudentExamsPage } from "./pages/StudentExamsPage";
@@ -49,7 +48,6 @@ export default function App() {
   const [subjectsExpanded, setSubjectsExpanded] = useState(false);
   const [search, setSearch] = useState("");
   const [catalogPage, setCatalogPage] = useState(1);
-  const [studentProfileId, setStudentProfileId] = useState<string | null>(null);
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
   const [shouldRedirectTeacherAfterLogin, setShouldRedirectTeacherAfterLogin] = useState(false);
   const [shouldRedirectStudentToExams, setShouldRedirectStudentToExams] = useState(false);
@@ -63,7 +61,7 @@ export default function App() {
   const [catalogError, setCatalogError] = useState("");
   const AUTH_STORAGE_KEY = "educonnect-auth-user";
   const CART_STORAGE_KEY_PREFIX = "educonnect-cart-";
-  const protectedViews: View[] = ["student", "teacher", "school", "admin", "student-profile", "exams-catalog", "exam-detail", "exam-session", "student-exams", "teacher-exams", "create-exam"];
+  const protectedViews: View[] = ["student", "teacher", "school", "admin", "exams-catalog", "exam-detail", "exam-session", "student-exams", "teacher-exams", "create-exam"];
   const [schoolSubscriptionActive, setSchoolSubscriptionActive] = useState(false);
   const isHandlingPopState = useRef(false);
   const hasPushedInitialView = useRef(false);
@@ -602,14 +600,10 @@ export default function App() {
   if (view === "student" && loggedInAs === "student" && authUser) {
     return (
       <>
-        <StudentDashboard purchasedPapers={purchasedPapers} cartPapers={cartPapers} onRemoveFromCart={removeFromCart} onCheckoutCart={checkoutCart} onLogout={handleLogout} onFeed={() => setView("feed")} onExamCatalog={() => setView("student-exams")} user={authUser} onViewProfile={() => { setStudentProfileId(authUser.id); setView('student-profile') }} />
+        <StudentDashboard purchasedPapers={purchasedPapers} cartPapers={cartPapers} onRemoveFromCart={removeFromCart} onCheckoutCart={checkoutCart} onLogout={handleLogout} onFeed={() => setView("feed")} onExamCatalog={() => setView("student-exams")} user={authUser} />
         {(paymentPaper || paymentPapers) && <PaymentModal userId={authUser?.id || ""} paper={paymentPaper || undefined} papers={paymentPapers || undefined} onClose={() => { setPaymentPaper(null); setPaymentPapers(null); }} onSuccess={handlePurchaseSuccess} />}
       </>
     );
-  }
-
-  if (view === "student-profile" && studentProfileId) {
-    return <StudentProfilePage studentId={studentProfileId} onBack={() => setView("student")} />;
   }
 
   if (view === "teacher" && loggedInAs === "teacher" && authUser) {

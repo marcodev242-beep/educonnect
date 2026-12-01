@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Download, Heart, BookOpen, Sparkles, ArrowRight, ShoppingCart, Trash2, Eye, X } from "lucide-react";
 import { DashboardHeader } from "../components/DashboardHeader";
 import { AuthUser, Paper } from "../types";
@@ -10,7 +10,6 @@ export function StudentDashboard({
   onFeed,
   onExamCatalog,
   user,
-  onViewProfile,
   cartPapers,
   onRemoveFromCart,
   onCheckoutCart,
@@ -19,7 +18,6 @@ export function StudentDashboard({
   onLogout: () => void;
   onFeed: () => void;
   onExamCatalog?: () => void;
-  onViewProfile: () => void;
   user: AuthUser;
   cartPapers: Paper[];
   onRemoveFromCart: (paperId: string) => void;
@@ -27,6 +25,9 @@ export function StudentDashboard({
 }) {
   const [tab, setTab] = useState<"purchases" | "cart" | "saved">("purchases");
   const [viewingPaper, setViewingPaper] = useState<Paper | null>(null);
+  const [viewerUrl, setViewerUrl] = useState("");
+  const [viewerLoading, setViewerLoading] = useState(false);
+  const [viewerError, setViewerError] = useState("");
   const cartTotal = cartPapers.reduce((sum, paper) => sum + paper.price, 0);
   const downloadPaper = (paper: Paper) => {
     if (!paper.fileUrl) return;
@@ -37,6 +38,44 @@ export function StudentDashboard({
     link.click();
     link.remove();
   };
+
+  useEffect(() => {
+    if (!viewingPaper?.fileUrl) {
+      setViewerUrl("");
+      setViewerError("");
+      return;
+    }
+
+    const controller = new AbortController();
+    let objectUrl = "";
+    setViewerUrl("");
+    setViewerError("");
+    setViewerLoading(true);
+
+    const viewPath = viewingPaper.fileUrl.replace(/\/download(?:\?.*)?$/, "/view");
+    fetch(apiUrl(viewPath), { credentials: "include", cache: "no-store", signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error(response.status === 404 ? "Le fichier du sujet est introuvable sur le serveur." : response.status === 403 ? "Cet achat ne donne pas accès au document." : "Impossible de charger le sujet.");
+        const file = await response.blob();
+        const type = file.type.toLowerCase();
+        if (!(type.includes("pdf") || type.startsWith("image/") || type.startsWith("text/"))) {
+          throw new Error("L’aperçu n’est pas disponible pour ce format. Utilisez le bouton Télécharger pour ouvrir le sujet.");
+        }
+        objectUrl = URL.createObjectURL(file);
+        setViewerUrl(objectUrl);
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) setViewerError(error instanceof Error ? error.message : "Impossible de charger le sujet.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setViewerLoading(false);
+      });
+
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [viewingPaper]);
 
   return (
     <div className="app-shell min-h-screen">
@@ -53,9 +92,6 @@ export function StudentDashboard({
                 Retrouvez vos documents déjà achetés, suivez votre progression et accédez rapidement à vos matières favorites.
               </p>
             </div>
-            <button onClick={onViewProfile} className="inline-flex items-center justify-center gap-2 rounded-lg bg-white/12 px-4 py-2.5 text-xs font-black uppercase tracking-[0.12em] text-white ring-1 ring-white/20 transition-all hover:bg-white/18">
-              Voir mon profil <ArrowRight size={12} />
-            </button>
           </div>
         </div>
 
@@ -172,7 +208,11 @@ export function StudentDashboard({
               <button onClick={() => downloadPaper(viewingPaper)} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white"><Download size={14}/> Télécharger</button>
               <button onClick={() => setViewingPaper(null)} aria-label="Fermer" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X size={18}/></button>
             </div>
-            <iframe title={viewingPaper.title} src={apiUrl(viewingPaper.fileUrl!.replace("/download", "/view"))} className="min-h-0 flex-1 bg-slate-100" />
+            <div className="relative min-h-0 flex-1 bg-slate-100">
+              {viewerLoading && <div className="absolute inset-0 z-10 grid place-items-center text-sm font-semibold text-slate-500">Chargement du sujet…</div>}
+              {viewerError && <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 p-6 text-center"><p className="max-w-md text-sm font-semibold text-slate-600">{viewerError}</p><button onClick={() => downloadPaper(viewingPaper)} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white"><Download size={15}/> Télécharger le sujet</button></div>}
+              {viewerUrl && <iframe title={viewingPaper.title} src={viewerUrl} className="h-full w-full" />}
+            </div>
           </div>
         </div>
       )}
