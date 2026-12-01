@@ -151,6 +151,18 @@ model Sujet {
   @@map("sujets")
 }
 
+model FichierStocke {
+  cle_stockage String   @id @map("cle_stockage")
+  nom_fichier  String   @map("nom_fichier")
+  type_mime    String   @default("application/octet-stream") @map("type_mime")
+  contenu      Bytes    @map("contenu")
+  taille_octets BigInt  @map("taille_octets")
+  date_creation DateTime @default(now()) @db.Timestamptz @map("date_creation")
+
+  @@index([date_creation])
+  @@map("fichiers_stockes")
+}
+
 // 7. Table des Transactions Mobile Money (Achat de sujets)
 model Transaction {
   id_transaction   String      @id @default(dbgenerated("gen_random_uuid()::text")) @map("id_transaction")

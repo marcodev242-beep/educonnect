@@ -68,7 +68,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void; onFeed: () => void; user:
       const response = await fetch('/api/admin/restore-subject-files', { method: 'POST', credentials: 'include', body: formData });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Restauration impossible');
-      setRestoreStatus(`${data.restored} fichier(s) restauré(s) sur le serveur. ${data.skipped ? `${data.skipped} fichier(s) ignoré(s).` : ''}`);
+      setRestoreStatus(`${data.restored} fichier(s) enregistré(s) dans PostgreSQL. ${data.skipped ? `${data.skipped} fichier(s) ignoré(s).` : ''}`);
       setRestoreFiles([]);
       const picker = event.currentTarget.querySelector<HTMLInputElement>('input[type="file"]');
       if (picker) picker.value = '';
@@ -137,7 +137,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void; onFeed: () => void; user:
         </div>
         <section className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4">
           <h2 className="text-sm font-black text-amber-950">Restaurer les fichiers de sujets manquants</h2>
-          <p className="mt-1 text-xs leading-5 text-amber-900">Choisissez les fichiers originaux depuis le dossier local <code>uploads</code>. Seuls les fichiers dont le nom correspond à un sujet ou à un examen enregistré seront copiés sur le disque Render.</p>
+          <p className="mt-1 text-xs leading-5 text-amber-900">Choisissez les fichiers originaux depuis le dossier local <code>uploads</code>. Seuls les fichiers référencés par un sujet ou un examen seront enregistrés dans PostgreSQL.</p>
           <form onSubmit={restoreMissingSubjectFiles} className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
             <input type="file" multiple onChange={event => setRestoreFiles(Array.from(event.target.files || []))} className="min-w-0 flex-1 rounded-lg border border-amber-200 bg-white p-2 text-xs" />
             <button type="submit" disabled={restoringFiles || !restoreFiles.length} className="rounded-lg bg-amber-700 px-4 py-2.5 text-xs font-black text-white disabled:cursor-not-allowed disabled:opacity-50">{restoringFiles ? 'Restauration…' : `Restaurer ${restoreFiles.length || ''} fichier(s)`}</button>

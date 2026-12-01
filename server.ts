@@ -9,7 +9,8 @@ import { promisify } from 'node:util'
 import { serverConfig } from './server/config.js'
 import { app } from './server/app.js'
 import { errorHandler, notFoundHandler } from './server/middleware/error-handler.js'
-import { upload, uploadDirectory, resolveUploadPath } from './server/middleware/upload.js'
+import { upload, uploadDirectory, resolveUploadPath, isAllowedUploadPath } from './server/middleware/upload.js'
+import { sendStoredFile, storeFileBytes, storeUploadedFile } from './server/file-storage.js'
 import {
   findYabisoCode,
   findYabisoMessage,
@@ -763,8 +764,10 @@ const servePurchasedDocument = async (req: Request, res: Response, inline = fals
     if (!hasAccess) return res.status(403).json({ error: 'Paiement requis pour tÃ©lÃ©charger ce document' })
 
     const storedPath = normalizeText(documentResult.rows[0].url_fichier)
+    const storedFileResponse = await sendStoredFile(pool, storedPath, res, inline, `${documentResult.rows[0].titre || 'document'}.pdf`)
+    if (storedFileResponse) return storedFileResponse
     const filePath = resolveUploadPath(storedPath)
-    if (!storedPath || !filePath.startsWith(`${uploadDirectory}${path.sep}`) || !fs.existsSync(filePath)) {
+    if (!storedPath || !isAllowedUploadPath(filePath) || !fs.existsSync(filePath)) {
       return res.status(404).json({ error: 'Fichier du document introuvable' })
     }
 
@@ -1125,30 +1128,31 @@ app.post('/api/admin/restore-subject-files', upload.array('files', 50), async (r
        ) AS sujet
        WHERE sujet->>'url' IS NOT NULL AND sujet->>'url' <> '#'`,
     )
-    const referencedNames = new Set<string>(references.rows.map((row: { stored_path: string }) =>
-      row.stored_path.replace(/\\/g, '/').split('/').pop() || '',
-    ))
+    const referencedPaths = new Map<string, string[]>()
+    for (const row of references.rows as { stored_path: string }[]) {
+      const fileName = row.stored_path.replace(/\\/g, '/').split('/').pop() || ''
+      if (fileName) referencedPaths.set(fileName, [...(referencedPaths.get(fileName) || []), row.stored_path])
+    }
 
     let restored = 0
     let skipped = 0
     for (const file of files) {
       const fileName = path.basename(file.originalname.replace(/\\/g, '/'))
       const temporaryPath = path.resolve(file.path)
-      if (!fileName || fileName === '.' || fileName === '..' || !referencedNames.has(fileName)) {
+      const storageKeys = referencedPaths.get(fileName) || []
+      if (!fileName || fileName === '.' || fileName === '..' || storageKeys.length === 0) {
         if (temporaryPath.startsWith(`${uploadDirectory}${path.sep}`) && fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath)
         skipped += 1
         continue
       }
 
-      const destination = path.join(uploadDirectory, fileName)
-      if (fs.existsSync(destination)) {
-        if (temporaryPath.startsWith(`${uploadDirectory}${path.sep}`) && fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath)
-        skipped += 1
-        continue
-      }
       if (!temporaryPath.startsWith(`${uploadDirectory}${path.sep}`)) throw new Error('Chemin temporaire de fichier invalide')
-      fs.renameSync(temporaryPath, destination)
-      restored += 1
+      const content = fs.readFileSync(temporaryPath)
+      for (const storageKey of storageKeys) {
+        await storeFileBytes(pool, storageKey, fileName, file.mimetype, content)
+        restored += 1
+      }
+      fs.unlinkSync(temporaryPath)
     }
 
     return res.json({ ok: true, restored, skipped })
@@ -2450,7 +2454,8 @@ app.post('/api/teacher/profile', requireAuth, requireRole('teacher'), upload.sin
     const subject = normalizeText(req.body.subject)
     const phone = normalizeText(req.body.phone)
     const schoolId = normalizeText(req.body.schoolId)
-const photoUrl = req.file ? normalizeAssetUrl(req.file.path) : null
+    if (req.file) await storeUploadedFile(pool, req.file)
+    const photoUrl = req.file ? normalizeAssetUrl(req.file.path) : null
 
     if (!teacherId) {
       return res.status(400).json({ error: 'teacherId requis' })
@@ -2568,6 +2573,8 @@ app.post('/api/teacher/upload', requireAuth, requireRole('teacher'), upload.sing
     if (!teacherResult.rowCount) {
       return res.status(404).json({ error: 'Enseignant introuvable' })
     }
+
+    await storeUploadedFile(pool, req.file)
 
     const result = await pool.query(
       `INSERT INTO sujets (titre, description, type_document, id_enseignant, id_etablissement, id_classe, id_matiere, prix, statut, url_fichier, periode)
@@ -3383,6 +3390,15 @@ app.get('/api/admin/dashboard', async (req, res) => {
 const startServer = async () => {
   try {
     await pool.query(`
+      CREATE TABLE IF NOT EXISTS fichiers_stockes (
+        cle_stockage TEXT PRIMARY KEY,
+        nom_fichier TEXT NOT NULL,
+        type_mime TEXT NOT NULL DEFAULT 'application/octet-stream',
+        contenu BYTEA NOT NULL,
+        taille_octets BIGINT NOT NULL CHECK (taille_octets > 0),
+        date_creation TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_fichiers_stockes_date_creation ON fichiers_stockes (date_creation);
       CREATE TABLE IF NOT EXISTS auth_sessions (
         token TEXT PRIMARY KEY,
         id_user TEXT NOT NULL,

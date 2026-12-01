@@ -11,6 +11,8 @@ const allowedUploadDirectories = [...new Set([uploadDirectory, legacyUploadDirec
 const isInsideUploadDirectory = (filePath: string) =>
   allowedUploadDirectories.some(directory => filePath.startsWith(`${directory}${path.sep}`))
 
+export const isAllowedUploadPath = isInsideUploadDirectory
+
 export const resolveUploadPath = (storedPath: string) => {
   const directPath = path.resolve(storedPath)
   const candidates = [

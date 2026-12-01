@@ -4,7 +4,8 @@ import fs from 'node:fs'
 import type { Express, NextFunction, Request, Response } from 'express'
 import type pg from 'pg'
 import { serverConfig } from './config.js'
-import { upload, uploadDirectory, resolveUploadPath } from './middleware/upload.js'
+import { upload, resolveUploadPath, isAllowedUploadPath } from './middleware/upload.js'
+import { sendStoredFile, storeUploadedFile } from './file-storage.js'
 import {
   findYabisoStatus,
   getYabisoFailureMessage,
@@ -82,10 +83,11 @@ export const registerExamRoutes = (deps: ExamRouteDeps): void => {
     return exam
   }
 
-  const sendExamFile = (storedPath: string, res: Response, downloadName?: string, inline = false) => {
-    const uploadsRoot = uploadDirectory
+  const sendExamFile = async (storedPath: string, res: Response, downloadName?: string, inline = false) => {
+    const storedFileResponse = await sendStoredFile(pool, storedPath, res, inline, downloadName)
+    if (storedFileResponse) return storedFileResponse
     const filePath = resolveUploadPath(storedPath || '')
-    if (!storedPath || !filePath.startsWith(`${uploadsRoot}${path.sep}`) || !fs.existsSync(filePath)) {
+    if (!storedPath || !isAllowedUploadPath(filePath) || !fs.existsSync(filePath)) {
       return res.status(404).json({ error: 'Fichier introuvable' })
     }
     if (inline) {
@@ -276,6 +278,7 @@ export const registerExamRoutes = (deps: ExamRouteDeps): void => {
       }
       const subjectFiles = (req.files as Express.Multer.File[] | undefined) ?? []
       if (subjectFiles.length === 0) return res.status(400).json({ error: 'Ajoutez au moins un fichier au sujet (PDF ou image).' })
+      for (const file of subjectFiles) await storeUploadedFile(pool, file)
 
       const classSubjectPair = await pool.query(
         'SELECT 1 FROM classes_matieres WHERE id_classe = $1 AND id_matiere = $2 LIMIT 1',
@@ -593,6 +596,7 @@ export const registerExamRoutes = (deps: ExamRouteDeps): void => {
 
         const inserted: any[] = []
         for (const file of files) {
+          await storeUploadedFile(pool, file)
           const row = await pool.query(
             `INSERT INTO copies_examens (id_examen, id_eleve, url_fichier, type_fichier, nom_fichier)
              VALUES ($1,$2,$3,$4,$5) RETURNING *`,
@@ -722,6 +726,7 @@ export const registerExamRoutes = (deps: ExamRouteDeps): void => {
         }
 
         const corrige = req.file?.path || normalizeText(req.body.correctionUrl)
+        if (req.file) await storeUploadedFile(pool, req.file)
         const result = await pool.query(
           `INSERT INTO notes_examens (id_examen, id_eleve, valeur, appreciation, url_corrige, statut)
            VALUES ($1,$2,$3,$4,$5,'PUBLIE')

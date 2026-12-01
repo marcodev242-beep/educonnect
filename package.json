@@ -7,7 +7,7 @@
     "build": "vite build",
     "dev": "vite",
     "server": "tsx server.ts",
-    "start": "tsx server.ts",
+    "start": "prisma migrate deploy && tsx server.ts",
     "dev:server": "tsx watch server.ts"
   },
   "dependencies": {
