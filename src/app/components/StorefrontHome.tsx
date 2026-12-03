@@ -273,7 +273,6 @@ export function StorefrontHome(props: StorefrontHomeProps) {
           <button type="button" className={`relative flex flex-col items-center gap-1 ${isCartOpen ? "text-emerald-700" : "text-slate-700"}`} onClick={onCart} aria-current={isCartOpen ? "page" : undefined}><ShoppingCart size={23}/>{cartCount > 0 && <span className="absolute left-[calc(50%+7px)] top-[-2px] grid h-[17px] min-w-[17px] place-items-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white">{cartCount}</span>}<span className="text-[11px] font-bold">Panier</span>{isCartOpen && <span className="h-1 w-14 rounded-full bg-emerald-700"/>}</button>
           <button type="button" className="flex flex-col items-center gap-1 text-slate-700" onClick={onProfile}><UserRound size={23}/><span className="text-[11px] font-bold">Profil</span></button>
         </div>
-        <div aria-hidden="true" className="mx-auto mb-2 h-1 w-[136px] rounded-full bg-slate-400/80" />
       </nav>
     </div>
   );
