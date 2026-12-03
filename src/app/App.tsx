@@ -27,8 +27,8 @@ import { TeacherExamsPage } from "./pages/TeacherExamsPage";
 import { AuthMode, AuthUser, CatalogData, Paper, UserRole, ViewAll as View, CatalogClass, CatalogSubject, CatalogStats, PurchaseHistoryItem } from "./types";
 
 const EMPTY_STATS: CatalogStats = { downloads: 0, teachers: 0, schools: 0, users: 0 };
-const GRID_COLS = 4;
-const GRID_ROWS = 4;
+const GRID_COLS = 5;
+const GRID_ROWS = 3;
 const ITEMS_PER_PAGE = GRID_COLS * GRID_ROWS;
 
 type MobileNavigationItem = "home" | "explore" | "cart" | "profile";
@@ -1120,7 +1120,7 @@ export default function App() {
                 </div>
               ) : (
                 <>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-4 gap-3 auto-rows-fr">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 auto-rows-fr">
                 {paginatedPapers.map(p => (
                   <PaperCard
                     key={p.id}

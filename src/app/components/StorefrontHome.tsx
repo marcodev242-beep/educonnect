@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
-  Bell, BookOpen, Calculator, Dna, Download, Flame, LockKeyhole,
+  Bell, BookOpen, Calculator, ChevronLeft, ChevronRight, Dna, Download, Flame, LockKeyhole,
   FlaskConical, GraduationCap, Heart, Landmark, Search, ShieldCheck,
   ShoppingCart, School, Trophy, UserRound, Headset, ArrowRight,
 } from "lucide-react";
@@ -33,6 +33,8 @@ type StorefrontHomeProps = {
   onToggleSaved: (paperId: string) => void;
 };
 
+const EXPLORE_ITEMS_PER_PAGE = 16;
+
 const levels = [
   { label: "CEPE", icon: BookOpen, color: "text-emerald-600" },
   { label: "BEPC", icon: GraduationCap, color: "text-blue-600" },
@@ -50,6 +52,7 @@ const featuredSubjectRules = [
 
 export function StorefrontHome(props: StorefrontHomeProps) {
   const [selectedLevel, setSelectedLevel] = useState("");
+  const [explorePage, setExplorePage] = useState(1);
   const {
     papers, subjects, search, setSearch, user, cartCount, isCartOpen = false, purchasedIds, savedIds,
     activeSection,
@@ -75,25 +78,41 @@ export function StorefrontHome(props: StorefrontHomeProps) {
       colors: ["bg-blue-50 text-blue-600", "bg-indigo-50 text-blue-600", "bg-amber-50 text-amber-500", "bg-emerald-50 text-emerald-600"][index % 4],
     }));
   const categoryItems = [...featuredSubjects, ...fallbackSubjects].slice(0, 4);
+  const totalExplorePages = Math.max(1, Math.ceil(papers.length / EXPLORE_ITEMS_PER_PAGE));
+  const explorePapers = papers.slice(
+    (explorePage - 1) * EXPLORE_ITEMS_PER_PAGE,
+    explorePage * EXPLORE_ITEMS_PER_PAGE,
+  );
+
+  useEffect(() => {
+    setExplorePage(1);
+  }, [activeSection, search, papers.length]);
+
   const openExplorer = () => {
+    setSelectedLevel("");
+    setExplorePage(1);
     onExplore();
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const openHome = () => {
     setSelectedLevel("");
+    setExplorePage(1);
     onHome();
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const selectLevel = (level: string) => {
     setSelectedLevel(level);
+    setExplorePage(1);
     onSelectLevel(level);
   };
   const selectSubject = (subject: string) => {
     setSelectedLevel("");
+    setExplorePage(1);
     onSelectSubject(subject);
   };
   const handleSearchChange = (value: string) => {
     setSelectedLevel("");
+    setExplorePage(1);
     setSearch(value);
   };
 
@@ -229,14 +248,15 @@ export function StorefrontHome(props: StorefrontHomeProps) {
               <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">{papers.length} sujets</span>
             </div>
             <div className="mb-5 flex gap-2 overflow-x-auto pb-2" aria-label="Filtrer par niveau">
-              <button type="button" onClick={() => { setSelectedLevel(""); onExplore(); setSearch(""); }} className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold ${selectedLevel ? "bg-white text-slate-600" : "bg-emerald-700 text-white"}`}>Tous</button>
+              <button type="button" onClick={() => { setSelectedLevel(""); setExplorePage(1); onExplore(); setSearch(""); }} className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold ${selectedLevel ? "bg-white text-slate-600" : "bg-emerald-700 text-white"}`}>Tous</button>
               {levels.map(({ label }) => (
                 <button key={label} type="button" onClick={() => selectLevel(label)} className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold ${selectedLevel === label ? "bg-emerald-700 text-white" : "bg-white text-slate-600"}`}>{label}</button>
               ))}
             </div>
             {papers.length ? (
+              <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-                {papers.map(paper => {
+                {explorePapers.map(paper => {
                   const isFrench = /fran[cç]/i.test(paper.subject);
                   const purchased = purchasedIds.has(paper.id);
                   return (
@@ -262,6 +282,31 @@ export function StorefrontHome(props: StorefrontHomeProps) {
                   );
                 })}
               </div>
+              {totalExplorePages > 1 && (
+                <nav aria-label="Pagination des sujets" className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-sm">
+                  <button
+                    type="button"
+                    onClick={() => setExplorePage(page => Math.max(1, page - 1))}
+                    disabled={explorePage === 1}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition hover:border-emerald-400 hover:text-emerald-700 disabled:pointer-events-none disabled:opacity-40"
+                  >
+                    <ChevronLeft size={15} /> Précédent
+                  </button>
+                  <span className="text-xs font-semibold text-slate-500">
+                    Page <strong className="text-slate-900">{explorePage}</strong> sur{" "}
+                    <strong className="text-slate-900">{totalExplorePages}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setExplorePage(page => Math.min(totalExplorePages, page + 1))}
+                    disabled={explorePage === totalExplorePages}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition hover:border-emerald-400 hover:text-emerald-700 disabled:pointer-events-none disabled:opacity-40"
+                  >
+                    Suivant <ChevronRight size={15} />
+                  </button>
+                </nav>
+              )}
+              </>
             ) : <p className="rounded-2xl border border-dashed border-emerald-200 bg-white p-8 text-center text-sm text-slate-500">Aucun sujet ne correspond à cette recherche.</p>}
           </section>
         )}
