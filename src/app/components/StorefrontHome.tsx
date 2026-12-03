@@ -17,6 +17,7 @@ type StorefrontHomeProps = {
   purchasedIds: Set<string>;
   savedIds: Set<string>;
   onExplore: () => void;
+  onExams: () => void;
   onHome: () => void;
   onSelectLevel: (level: string) => void;
   onSelectSubject: (subject: string) => void;
@@ -47,7 +48,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
   const [showAllPapers, setShowAllPapers] = useState(false);
   const {
     papers, subjects, search, setSearch, user, cartCount, purchasedIds, savedIds,
-    onExplore, onHome, onSelectLevel, onSelectSubject, onMyPurchases, onProfile,
+    onExplore, onExams, onHome, onSelectLevel, onSelectSubject, onMyPurchases, onProfile,
     onNotifications, onCart, onPaperAction, onToggleSaved,
   } = props;
   const initials = user?.name.split(/\s+/).filter(Boolean).map(part => part[0]).slice(0, 2).join("").toUpperCase();
@@ -106,6 +107,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
         <nav className="hidden items-center gap-7 pt-5 text-sm font-bold text-slate-600 md:flex" aria-label="Navigation principale">
           <button onClick={onHome} className="text-emerald-800">Accueil</button>
           <button onClick={openExplorer} className="hover:text-emerald-800">Explorer</button>
+          <button onClick={onExams} className="hover:text-emerald-800">Examens en ligne</button>
           <button onClick={onMyPurchases} className="hover:text-emerald-800">Mes achats</button>
           <button onClick={onCart} className="inline-flex items-center gap-2 hover:text-emerald-800"><ShoppingCart size={17}/> Panier {cartCount > 0 && <span className="rounded-full bg-red-500 px-2 py-0.5 text-[10px] text-white">{cartCount}</span>}</button>
         </nav>

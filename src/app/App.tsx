@@ -298,11 +298,6 @@ export default function App() {
   };
 
   const handleEnterApp = () => {
-    if (authUser) {
-      setView(getDefaultViewForRole(authUser.role));
-      return;
-    }
-
     setView("feed");
   };
 
@@ -653,7 +648,20 @@ export default function App() {
           purchasedIds={effectivePurchasedIds}
           savedIds={savedIds}
           onHome={() => setView("feed")}
-          onExplore={() => undefined}
+          onExplore={() => {
+            setFilterClass("");
+            setFilterSubject("");
+          }}
+          onExams={() => {
+            if (loggedInAs === "student") {
+              setView("student-exams");
+            } else if (loggedInAs === "teacher") {
+              setView("teacher-exams");
+            } else {
+              setShouldRedirectStudentToExams(true);
+              handleOpenAuth("login");
+            }
+          }}
           onSelectLevel={level => { setFilterClass(""); setFilterSubject(""); setSearch(level); }}
           onSelectSubject={subject => { setFilterClass(""); setSearch(""); setFilterSubject(subject); }}
           onMyPurchases={() => {
