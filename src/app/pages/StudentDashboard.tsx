@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { Download, Heart, BookOpen, Sparkles, ArrowRight, ShoppingCart, Trash2, Eye, X } from "lucide-react";
+import { Download, Heart, BookOpen, Sparkles, ArrowRight, ShoppingCart, Trash2, Eye, X, ChevronRight, ClipboardList, Mail, Phone, UserRound } from "lucide-react";
 import { DashboardHeader } from "../components/DashboardHeader";
 import { AuthUser, Paper } from "../types";
 import { apiUrl } from "../../lib/api";
 
 export function StudentDashboard({
   purchasedPapers,
+  savedPapers,
+  onRemoveSaved,
   onLogout,
   onFeed,
   onExamCatalog,
@@ -15,6 +17,8 @@ export function StudentDashboard({
   onCheckoutCart,
 }: {
   purchasedPapers: Paper[];
+  savedPapers: Paper[];
+  onRemoveSaved: (paperId: string) => void;
   onLogout: () => void;
   onFeed: () => void;
   onExamCatalog?: () => void;
@@ -23,7 +27,7 @@ export function StudentDashboard({
   onRemoveFromCart: (paperId: string) => void;
   onCheckoutCart: () => void;
 }) {
-  const [tab, setTab] = useState<"purchases" | "cart" | "saved">("purchases");
+  const [tab, setTab] = useState<"overview" | "purchases" | "cart" | "saved">("overview");
   const [viewingPaper, setViewingPaper] = useState<Paper | null>(null);
   const [viewerUrl, setViewerUrl] = useState("");
   const [viewerType, setViewerType] = useState("");
@@ -91,41 +95,148 @@ export function StudentDashboard({
     };
   }, [viewingPaper]);
 
+  const initials = user.name
+    .split(" ")
+    .filter(Boolean)
+    .map(part => part[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+  const firstName = user.name.trim().split(/\s+/)[0] || user.name;
+  const dashboardActions: Array<{
+    label: string;
+    description: string;
+    count?: number;
+    icon: typeof Download;
+    action: () => void;
+  }> = [
+    {
+      label: "Mes achats",
+      description: "Retrouvez vos sujets et téléchargez-les.",
+      count: purchasedPapers.length,
+      icon: Download,
+      action: () => setTab("purchases"),
+    },
+    {
+      label: "Mon panier",
+      description: "Consultez les sujets avant de payer.",
+      count: cartPapers.length,
+      icon: ShoppingCart,
+      action: () => setTab("cart"),
+    },
+    {
+      label: "Mes favoris",
+      description: "Les sujets que vous souhaitez garder.",
+      count: savedPapers.length,
+      icon: Heart,
+      action: () => setTab("saved"),
+    },
+    {
+      label: "Examens en ligne",
+      description: "Inscriptions et sessions d’examen.",
+      icon: ClipboardList,
+      action: () => onExamCatalog ? onExamCatalog() : onFeed(),
+    },
+  ];
+
   return (
     <div className="app-shell min-h-screen">
       <DashboardHeader role="student" name={user.name} onLogout={onLogout} onFeed={onFeed} onExamCatalog={onExamCatalog} />
       <div className="max-w-6xl mx-auto px-4 pt-6 pb-12">
-        <div className="dashboard-hero p-6 text-white">
-          <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-xl">
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.26em] text-emerald-50">
-                <Sparkles size={12} /> Tableau de bord
+        <section className="dashboard-hero p-5 text-white sm:p-7">
+          <div className="relative">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+              <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full border-2 border-white/30 bg-white/15 text-xl font-black text-white shadow-inner">
+                {initials}
               </div>
-              <h1 className="dashboard-title text-3xl leading-tight sm:text-4xl">Bienvenue, {user.name}</h1>
-              <p className="mt-2 text-sm text-emerald-50/80 sm:text-base">
-                Retrouvez vos documents déjà achetés, suivez votre progression et accédez rapidement à vos matières favorites.
-              </p>
+              <div className="min-w-0 flex-1">
+                <p className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-emerald-100">
+                  <Sparkles size={12} /> Espace élève
+                </p>
+                <h1 className="mt-1 truncate text-2xl font-black sm:text-3xl">Bonjour, {firstName}</h1>
+                <p className="mt-1 text-sm text-emerald-50/80">Gérez vos sujets, vos favoris et vos examens depuis votre espace personnel.</p>
+              </div>
+              <button onClick={onFeed} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-xs font-black text-emerald-900 shadow-sm transition hover:bg-emerald-50">
+                Explorer les sujets <ArrowRight size={14} />
+              </button>
+            </div>
+            <div className="mt-6 grid grid-cols-3 gap-2 sm:max-w-xl sm:gap-3">
+              {[
+                { label: "Sujets achetés", value: purchasedPapers.length },
+                { label: "Favoris", value: savedPapers.length },
+                { label: "Dans le panier", value: cartPapers.length },
+              ].map(item => (
+                <div key={item.label} className="rounded-2xl border border-white/10 bg-white/10 p-3 sm:p-4">
+                  <p className="text-xl font-black sm:text-2xl">{item.value}</p>
+                  <p className="mt-0.5 text-[10px] font-semibold text-emerald-50/80 sm:text-xs">{item.label}</p>
+                </div>
+              ))}
             </div>
           </div>
-        </div>
+        </section>
 
-        <div className="mt-6 flex gap-1 rounded-2xl border border-white/80 bg-white/85 p-1 shadow-[0_18px_50px_rgba(15,23,42,0.08)] backdrop-blur-xl">
-          {([
-            ["purchases", "Mes Achats", Download],
-            ["cart", "Mon Panier", ShoppingCart],
-            ["saved", "Mes Favoris", Heart],
-          ] as const).map(([t, label, Icon]) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-bold transition-all ${tab === t ? "bg-emerald-800 text-white shadow-md" : "text-slate-500 hover:text-emerald-900"}`}
-            >
-              <span className="inline-flex items-center justify-center gap-2">
-                <Icon size={14} /> {label}
+        {tab === "overview" ? (
+          <div className="mt-6 space-y-6">
+            <section>
+              <div className="mb-3">
+                <h2 className="text-lg font-black text-slate-900">Mon espace</h2>
+                <p className="mt-1 text-sm text-slate-500">Accédez rapidement à vos principales rubriques.</p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {dashboardActions.map(({ label, description, count, icon: Icon, action }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={action}
+                    className="group flex min-h-32 items-start gap-3 rounded-[24px] border border-slate-100 bg-white p-4 text-left shadow-[0_12px_30px_rgba(29,45,38,0.06)] transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg"
+                  >
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-800">
+                      <Icon size={19} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-black text-slate-900">{label}</span>
+                        {count !== undefined && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-black text-emerald-800">{count}</span>}
+                      </span>
+                      <span className="mt-1 block text-xs leading-5 text-slate-500">{description}</span>
+                    </span>
+                    <ChevronRight size={16} className="mt-1 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-emerald-700" />
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section className="surface-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-800">
+                <UserRound size={20} />
               </span>
-            </button>
-          ))}
-        </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-sm font-black text-slate-900">Informations du compte</h2>
+                <div className="mt-2 flex flex-col gap-1.5 text-xs text-slate-500 sm:flex-row sm:gap-5">
+                  <span className="inline-flex min-w-0 items-center gap-2"><Mail size={13} className="shrink-0 text-emerald-700" /><span className="truncate">{user.email}</span></span>
+                  {user.phone && <span className="inline-flex items-center gap-2"><Phone size={13} className="shrink-0 text-emerald-700" />{user.phone}</span>}
+                </div>
+              </div>
+              <span className="w-fit rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-800">Élève</span>
+            </section>
+          </div>
+        ) : (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <button onClick={() => setTab("overview")} className="mb-2 inline-flex items-center gap-1 text-xs font-bold text-emerald-800 hover:text-emerald-950">
+                <ChevronRight size={14} className="rotate-180" /> Mon espace
+              </button>
+              <h2 className="text-xl font-black text-slate-900">
+                {tab === "purchases" ? "Mes achats" : tab === "cart" ? "Mon panier" : "Mes favoris"}
+              </h2>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => setTab("purchases")} aria-label="Mes achats" className={`rounded-full p-2.5 ${tab === "purchases" ? "bg-emerald-700 text-white" : "bg-white text-slate-500"}`}><Download size={16} /></button>
+              <button onClick={() => setTab("cart")} aria-label="Mon panier" className={`rounded-full p-2.5 ${tab === "cart" ? "bg-emerald-700 text-white" : "bg-white text-slate-500"}`}><ShoppingCart size={16} /></button>
+              <button onClick={() => setTab("saved")} aria-label="Mes favoris" className={`rounded-full p-2.5 ${tab === "saved" ? "bg-emerald-700 text-white" : "bg-white text-slate-500"}`}><Heart size={16} /></button>
+            </div>
+          </div>
+        )}
 
         {tab === "purchases" && (
           <div className="mt-6 space-y-4">
@@ -207,11 +318,39 @@ export function StudentDashboard({
         )}
 
         {tab === "saved" && (
-          <div className="mt-6 rounded-[1.75rem] border border-slate-100 bg-white/80 p-10 text-center shadow-[0_18px_50px_rgba(15,23,42,0.04)] backdrop-blur-xl">
-            <Heart size={32} className="mx-auto mb-3 text-slate-200" />
-            <p className="text-base font-bold text-slate-700">Aucun favori enregistré</p>
-            <p className="mt-2 text-sm text-slate-500">Sauvegardez les documents qui vous intéressent pour les retrouver plus rapidement.</p>
-          </div>
+          savedPapers.length === 0 ? (
+            <div className="mt-6 rounded-[1.75rem] border border-dashed border-slate-200 bg-white/80 p-10 text-center shadow-[0_18px_50px_rgba(15,23,42,0.04)]">
+              <Heart size={32} className="mx-auto mb-3 text-slate-200" />
+              <p className="text-base font-bold text-slate-700">Aucun favori enregistré</p>
+              <p className="mt-2 text-sm text-slate-500">Sauvegardez les sujets qui vous intéressent pour les retrouver ici.</p>
+              <button onClick={onFeed} className="mt-4 inline-flex items-center gap-2 rounded-full bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">
+                Explorer les sujets <ArrowRight size={14} />
+              </button>
+            </div>
+          ) : (
+            <div className="mt-6 space-y-3">
+              {savedPapers.map(paper => (
+                <article key={paper.id} className="flex items-center gap-3 rounded-[24px] border border-slate-100 bg-white p-4 shadow-[0_12px_30px_rgba(29,45,38,0.06)]">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-xs font-black text-emerald-800">
+                    {paper.school.short}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-black text-slate-900">{paper.title}</p>
+                    <p className="mt-1 text-xs text-slate-500">{paper.level} · {paper.subject}</p>
+                  </div>
+                  <span className="hidden text-sm font-black text-emerald-800 sm:block">{paper.price.toLocaleString("fr-FR")} FCFA</span>
+                  <button
+                    type="button"
+                    onClick={() => onRemoveSaved(paper.id)}
+                    aria-label={`Retirer ${paper.title} des favoris`}
+                    className="rounded-full p-2 text-rose-500 transition hover:bg-rose-50"
+                  >
+                    <Heart size={17} fill="currentColor" />
+                  </button>
+                </article>
+              ))}
+            </div>
+          )
         )}
       </div>
       {viewingPaper && (

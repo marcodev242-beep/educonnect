@@ -813,7 +813,22 @@ export default function App() {
   if (view === "student" && loggedInAs === "student" && authUser) {
     return (
       <>
-        <StudentDashboard purchasedPapers={purchasedPapers} cartPapers={cartPapers} onRemoveFromCart={removeFromCart} onCheckoutCart={checkoutCart} onLogout={handleLogout} onFeed={() => setView("feed")} onExamCatalog={() => setView("student-exams")} user={authUser} />
+        <StudentDashboard
+          purchasedPapers={purchasedPapers}
+          savedPapers={papers.filter(paper => savedIds.has(paper.id))}
+          onRemoveSaved={paperId => setSavedIds(current => {
+            const next = new Set(current);
+            next.delete(paperId);
+            return next;
+          })}
+          cartPapers={cartPapers}
+          onRemoveFromCart={removeFromCart}
+          onCheckoutCart={checkoutCart}
+          onLogout={handleLogout}
+          onFeed={() => setView("feed")}
+          onExamCatalog={() => setView("student-exams")}
+          user={authUser}
+        />
         {(paymentPaper || paymentPapers) && <PaymentModal userId={authUser?.id || ""} paper={paymentPaper || undefined} papers={paymentPapers || undefined} onClose={() => { setPaymentPaper(null); setPaymentPapers(null); }} onSuccess={handlePurchaseSuccess} />}
         {mobileNavigation}
       </>
