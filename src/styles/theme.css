@@ -693,6 +693,12 @@ iframe {
   backdrop-filter: blur(18px);
 }
 
+@media (max-width: 767px) {
+  .app-shell {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+}
+
 @media (max-width: 380px) {
   .storefront .level-tile {
     border-radius: 18px;

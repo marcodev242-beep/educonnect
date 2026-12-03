@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { TrendingUp, Award, Download, BookOpenCheck, Building2, UserRoundCheck, ChevronLeft, ChevronRight, ShoppingCart, Trash2, X, CheckCircle } from "lucide-react";
+import { TrendingUp, Award, Download, BookOpenCheck, Building2, UserRoundCheck, ChevronLeft, ChevronRight, ShoppingCart, Trash2, X, CheckCircle, Home, Compass, UserRound } from "lucide-react";
 import { AppHeader } from "./components/AppHeader";
 import { Toaster } from "./components/ui/sonner";
 import { toast } from "sonner";
@@ -29,8 +29,60 @@ const GRID_COLS = 5;
 const GRID_ROWS = 3;
 const ITEMS_PER_PAGE = GRID_COLS * GRID_ROWS;
 
+type MobileNavigationItem = "home" | "explore" | "cart" | "profile";
+
+function MobileBottomNavigation({
+  activeItem,
+  cartCount,
+  onHome,
+  onExplore,
+  onCart,
+  onProfile,
+}: {
+  activeItem: MobileNavigationItem | null;
+  cartCount: number;
+  onHome: () => void;
+  onExplore: () => void;
+  onCart: () => void;
+  onProfile: () => void;
+}) {
+  const buttonClass = (item: MobileNavigationItem) =>
+    `relative flex flex-col items-center gap-1 ${activeItem === item ? "text-emerald-700" : "text-slate-700"}`;
+  const labelClass = (item: MobileNavigationItem) =>
+    `text-[11px] ${activeItem === item ? "font-extrabold" : "font-bold"}`;
+
+  return (
+    <nav className="storefront-bottom-nav fixed inset-x-0 bottom-0 z-40 md:hidden" aria-label="Navigation inférieure">
+      <div className="mx-auto grid max-w-[520px] grid-cols-4 px-3 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-2">
+        <button type="button" className={buttonClass("home")} onClick={onHome} aria-current={activeItem === "home" ? "page" : undefined}>
+          <Home size={23} fill={activeItem === "home" ? "currentColor" : "none"} />
+          <span className={labelClass("home")}>Accueil</span>
+          {activeItem === "home" && <span className="h-1 w-14 rounded-full bg-emerald-700" />}
+        </button>
+        <button type="button" className={buttonClass("explore")} onClick={onExplore} aria-current={activeItem === "explore" ? "page" : undefined}>
+          <Compass size={23} />
+          <span className={labelClass("explore")}>Explorer</span>
+          {activeItem === "explore" && <span className="h-1 w-14 rounded-full bg-emerald-700" />}
+        </button>
+        <button type="button" className={buttonClass("cart")} onClick={onCart} aria-current={activeItem === "cart" ? "page" : undefined}>
+          <ShoppingCart size={23} />
+          {cartCount > 0 && <span className="absolute left-[calc(50%+7px)] top-[-2px] grid h-[17px] min-w-[17px] place-items-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white">{cartCount}</span>}
+          <span className={labelClass("cart")}>Panier</span>
+          {activeItem === "cart" && <span className="h-1 w-14 rounded-full bg-emerald-700" />}
+        </button>
+        <button type="button" className={buttonClass("profile")} onClick={onProfile} aria-current={activeItem === "profile" ? "page" : undefined}>
+          <UserRound size={23} />
+          <span className={labelClass("profile")}>Profil</span>
+          {activeItem === "profile" && <span className="h-1 w-14 rounded-full bg-emerald-700" />}
+        </button>
+      </div>
+    </nav>
+  );
+}
+
 export default function App() {
   const [view, setView] = useState<View>("home");
+  const [storefrontSection, setStorefrontSection] = useState<"home" | "explore">("home");
   const [authOpen, setAuthOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<AuthMode>("login");
   const [loggedInAs, setLoggedInAs] = useState<UserRole | null>(null);
@@ -301,6 +353,7 @@ export default function App() {
     setShouldRedirectStudentToExams(false);
     setShouldOpenCartAfterLogin(false);
     setView("home");
+    setStorefrontSection("home");
     setPurchasedIds(new Set());
     setSavedIds(new Set());
     setPurchaseHistory([]);
@@ -309,6 +362,7 @@ export default function App() {
   };
 
   const handleEnterApp = () => {
+    setStorefrontSection("home");
     setView("feed");
   };
 
@@ -318,6 +372,39 @@ export default function App() {
     if (mode === "register") {
       toast("Vous pouvez créer votre compte ici.");
     }
+  };
+
+  const navigateToHome = () => {
+    setStorefrontSection("home");
+    setCartOpen(false);
+    setView("feed");
+  };
+
+  const navigateToExplore = () => {
+    setStorefrontSection("explore");
+    setFilterClass("");
+    setFilterSubject("");
+    setCartOpen(false);
+    setView("feed");
+  };
+
+  const navigateToCart = () => {
+    if (!authUser) {
+      setShouldOpenCartAfterLogin(true);
+      handleOpenAuth("login");
+      return;
+    }
+    setView("feed");
+    setCartOpen(true);
+  };
+
+  const navigateToProfile = () => {
+    if (!authUser) {
+      handleOpenAuth("login");
+      return;
+    }
+    setCartOpen(false);
+    setView(getDefaultViewForRole(authUser.role));
   };
 
   const handlePurchaseSuccess = async (items: Paper[]) => {
@@ -449,11 +536,32 @@ export default function App() {
     setPaymentPapers(items);
   };
 
+  const activeMobileNavigation: MobileNavigationItem | null = cartOpen
+    ? "cart"
+    : view === "home"
+      ? "home"
+      : view === "feed"
+        ? storefrontSection
+        : ["student", "teacher", "school", "admin", "admin-niveaux", "admin-matieres", "admin-niveau-matieres"].includes(view)
+          ? "profile"
+          : null;
+  const mobileNavigation = (
+    <MobileBottomNavigation
+      activeItem={activeMobileNavigation}
+      cartCount={cartPapers.length}
+      onHome={navigateToHome}
+      onExplore={navigateToExplore}
+      onCart={navigateToCart}
+      onProfile={navigateToProfile}
+    />
+  );
+
   if (view === "home") {
     return (
+      <>
       <div className="landing-page min-h-screen relative overflow-hidden">
         <Toaster />
-        <main className="relative mx-auto max-w-7xl px-4 py-8 sm:py-10 lg:py-16">
+        <main className="relative mx-auto max-w-7xl px-4 py-8 pb-28 sm:py-10 lg:py-16">
           <section className="grid items-center gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-10">
             <div className="space-y-7">
               <div className="inline-flex items-center gap-2 rounded-full border border-emerald-900/10 bg-white/90 px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-emerald-950 shadow-sm backdrop-blur animate-[fadeIn_0.8s_ease-out]">
@@ -642,6 +750,8 @@ export default function App() {
         </main>
         {authOpen && <AuthModal initialMode={authModalMode} onClose={() => { setAuthOpen(false); setShouldRedirectStudentToExams(false); }} onLogin={handleLogin} schools={schools} />}
       </div>
+      {mobileNavigation}
+      </>
     );
   }
 
@@ -657,13 +767,11 @@ export default function App() {
           user={authUser}
           cartCount={cartPapers.length}
           isCartOpen={cartOpen}
+          activeSection={storefrontSection}
           purchasedIds={effectivePurchasedIds}
           savedIds={savedIds}
-          onHome={() => setView("feed")}
-          onExplore={() => {
-            setFilterClass("");
-            setFilterSubject("");
-          }}
+          onHome={navigateToHome}
+          onExplore={navigateToExplore}
           onExams={() => {
             if (loggedInAs === "student") {
               setView("student-exams");
@@ -674,31 +782,18 @@ export default function App() {
               handleOpenAuth("login");
             }
           }}
-          onSelectLevel={level => { setFilterClass(""); setFilterSubject(""); setSearch(level); }}
-          onSelectSubject={subject => { setFilterClass(""); setSearch(""); setFilterSubject(subject); }}
+          onSelectLevel={level => { setStorefrontSection("explore"); setFilterClass(""); setFilterSubject(""); setSearch(level); }}
+          onSelectSubject={subject => { setStorefrontSection("explore"); setFilterClass(""); setSearch(""); setFilterSubject(subject); }}
           onMyPurchases={() => {
             if (!authUser) { handleOpenAuth("login"); return; }
             setView(getDefaultViewForRole(authUser.role));
           }}
-          onProfile={() => {
-            if (!authUser) {
-              handleOpenAuth("login");
-              return;
-            }
-            setView(getDefaultViewForRole(authUser.role));
-          }}
+          onProfile={navigateToProfile}
           onNotifications={() => {
             if (!authUser) { handleOpenAuth("login"); return; }
             toast("Vous n’avez pas de nouvelle notification.");
           }}
-          onCart={() => {
-            if (!authUser) {
-              setShouldOpenCartAfterLogin(true);
-              handleOpenAuth("login");
-              return;
-            }
-            setCartOpen(true);
-          }}
+          onCart={navigateToCart}
           onPaperAction={(paper, purchased) => purchased ? downloadPaper(paper) : handlePaperBuy(paper)}
           onToggleSaved={paperId => setSavedIds(current => {
             const next = new Set(current);
@@ -710,6 +805,7 @@ export default function App() {
         {authOpen && <AuthModal initialMode={authModalMode} onClose={() => { setAuthOpen(false); setShouldRedirectStudentToExams(false); setShouldOpenCartAfterLogin(false); }} onLogin={handleLogin} schools={schools} />}
         {(paymentPaper || paymentPapers) && authUser && <PaymentModal userId={authUser.id} paper={paymentPaper || undefined} papers={paymentPapers || undefined} onClose={() => { setPaymentPaper(null); setPaymentPapers(null); }} onSuccess={handlePurchaseSuccess} />}
         {cartOpen && authUser && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl"><div className="flex items-center justify-between"><p className="font-black text-slate-900">Mon panier</p><button onClick={() => setCartOpen(false)} className="rounded-full p-2 text-slate-500 hover:bg-slate-100" aria-label="Fermer le panier">×</button></div>{cartPapers.length ? <div className="mt-4 space-y-3">{cartPapers.map(paper => <div key={paper.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"><div className="min-w-0"><p className="truncate text-sm font-bold">{paper.title}</p><p className="text-xs text-slate-500">{paper.subject} · {paper.level}</p></div><button onClick={() => removeFromCart(paper.id)} className="text-xs font-bold text-red-600">Retirer</button></div>)}<button onClick={() => void checkoutCart()} className="w-full rounded-xl bg-emerald-700 py-3 text-sm font-black text-white">Valider le panier · {cartPapers.reduce((sum, paper) => sum + paper.price, 0).toLocaleString("fr-FR")} FCFA</button></div> : <p className="mt-4 text-sm text-slate-500">Votre panier est vide.</p>}</div></div>}
+        {mobileNavigation}
       </>
     );
   }
@@ -719,42 +815,59 @@ export default function App() {
       <>
         <StudentDashboard purchasedPapers={purchasedPapers} cartPapers={cartPapers} onRemoveFromCart={removeFromCart} onCheckoutCart={checkoutCart} onLogout={handleLogout} onFeed={() => setView("feed")} onExamCatalog={() => setView("student-exams")} user={authUser} />
         {(paymentPaper || paymentPapers) && <PaymentModal userId={authUser?.id || ""} paper={paymentPaper || undefined} papers={paymentPapers || undefined} onClose={() => { setPaymentPaper(null); setPaymentPapers(null); }} onSuccess={handlePurchaseSuccess} />}
+        {mobileNavigation}
       </>
     );
   }
 
   if (view === "teacher" && loggedInAs === "teacher" && authUser) {
-    return <TeacherDashboard onLogout={handleLogout} onFeed={() => setView("feed")} onTeacherExams={() => setView("teacher-exams")} classes={classes} subjects={subjects} user={authUser} purchasedPapers={purchasedPapers} purchaseHistory={purchaseHistory} cartPapers={cartPapers} onRemoveFromCart={removeFromCart} onCheckoutCart={checkoutCart} />;
+    return (
+      <>
+        <TeacherDashboard onLogout={handleLogout} onFeed={() => setView("feed")} onTeacherExams={() => setView("teacher-exams")} classes={classes} subjects={subjects} user={authUser} purchasedPapers={purchasedPapers} purchaseHistory={purchaseHistory} cartPapers={cartPapers} onRemoveFromCart={removeFromCart} onCheckoutCart={checkoutCart} />
+        {mobileNavigation}
+      </>
+    );
   }
 
   if (view === "school" && loggedInAs === "school" && authUser) {
-    return <SchoolDashboard onLogout={handleLogout} onFeed={() => {
-      fetch('/api/school/subscription')
-        .then(res => res.ok ? res.json() : Promise.reject(new Error('Abonnement indisponible')))
-        .then(data => setSchoolSubscriptionActive(Boolean(data.subscription?.active)))
-        .catch(() => setSchoolSubscriptionActive(false));
-      setView("feed");
-    }} user={authUser} onCatalogRefresh={fetchCatalog} />;
+    return (
+      <>
+        <SchoolDashboard onLogout={handleLogout} onFeed={() => {
+          fetch('/api/school/subscription')
+            .then(res => res.ok ? res.json() : Promise.reject(new Error('Abonnement indisponible')))
+            .then(data => setSchoolSubscriptionActive(Boolean(data.subscription?.active)))
+            .catch(() => setSchoolSubscriptionActive(false));
+          setView("feed");
+        }} user={authUser} onCatalogRefresh={fetchCatalog} />
+        {mobileNavigation}
+      </>
+    );
   }
 
   if (view === "admin" && loggedInAs === "admin" && authUser) {
-    return <AdminDashboard onLogout={handleLogout} onFeed={() => setView("feed")} user={authUser} onCatalogRefresh={fetchCatalog} setView={(nextView) => setView(nextView as View)} />;
+    return (
+      <>
+        <AdminDashboard onLogout={handleLogout} onFeed={() => setView("feed")} user={authUser} onCatalogRefresh={fetchCatalog} setView={(nextView) => setView(nextView as View)} />
+        {mobileNavigation}
+      </>
+    );
   }
 
   if (view === 'admin-niveaux' && loggedInAs === 'admin' && authUser) {
-    return <AdminNiveaux onBack={() => setView('admin')} setView={(nextView) => setView(nextView as View)} />;
+    return <><AdminNiveaux onBack={() => setView('admin')} setView={(nextView) => setView(nextView as View)} />{mobileNavigation}</>;
   }
 
   if (view === 'admin-matieres' && loggedInAs === 'admin' && authUser) {
-    return <AdminMatieres onBack={() => setView('admin')} setView={(nextView) => setView(nextView as View)} />;
+    return <><AdminMatieres onBack={() => setView('admin')} setView={(nextView) => setView(nextView as View)} />{mobileNavigation}</>;
   }
 
   if (view === 'admin-niveau-matieres' && loggedInAs === 'admin' && authUser) {
-    return <AdminNiveauMatieres onBack={() => setView('admin')} />;
+    return <><AdminNiveauMatieres onBack={() => setView('admin')} />{mobileNavigation}</>;
   }
 
   if (view === "exams-catalog" && loggedInAs === "student" && authUser) {
     return (
+      <>
       <ExamCatalogPage
         onLogout={handleLogout}
         onFeed={() => setView("feed")}
@@ -765,34 +878,41 @@ export default function App() {
           setView("exam-detail");
         }}
       />
+      {mobileNavigation}
+      </>
     );
   }
 
   if (view === "exam-detail" && selectedExamId && authUser) {
-    return <ExamDetailPage onLogout={handleLogout} onFeed={() => setView("student-exams")} user={authUser} examId={selectedExamId} />;
+    return <><ExamDetailPage onLogout={handleLogout} onFeed={() => setView("student-exams")} user={authUser} examId={selectedExamId} />{mobileNavigation}</>;
   }
 
   if (view === "exam-session" && selectedExamId && authUser) {
-    return <StudentExamSessionPage onLogout={handleLogout} onBack={() => setView("student-exams")} user={authUser} examId={selectedExamId} />;
+    return <><StudentExamSessionPage onLogout={handleLogout} onBack={() => setView("student-exams")} user={authUser} examId={selectedExamId} />{mobileNavigation}</>;
   }
 
   if (view === "student-exams" && loggedInAs === "student" && authUser) {
-    return <StudentExamsPage
-      onLogout={handleLogout}
-      onFeed={() => setView("feed")}
-      onExamCatalog={() => setView("student-exams")}
-      onSelectExam={exam => { setSelectedExamId(exam.id_examen); setView("exam-detail"); }}
-      onOpenSession={exam => { setSelectedExamId(exam.id_examen); setView("exam-session"); }}
-      user={authUser}
-    />;
+    return (
+      <>
+        <StudentExamsPage
+          onLogout={handleLogout}
+          onFeed={() => setView("feed")}
+          onExamCatalog={() => setView("student-exams")}
+          onSelectExam={exam => { setSelectedExamId(exam.id_examen); setView("exam-detail"); }}
+          onOpenSession={exam => { setSelectedExamId(exam.id_examen); setView("exam-session"); }}
+          user={authUser}
+        />
+        {mobileNavigation}
+      </>
+    );
   }
 
   if (view === "teacher-exams" && loggedInAs === "teacher" && authUser) {
-    return <TeacherExamsPage onLogout={handleLogout} onFeed={() => setView("feed")} onTeacherSubjects={() => setView("teacher")} onTeacherExams={() => setView("teacher-exams")} user={authUser} classes={classes} subjects={subjects} />;
+    return <><TeacherExamsPage onLogout={handleLogout} onFeed={() => setView("feed")} onTeacherSubjects={() => setView("teacher")} onTeacherExams={() => setView("teacher-exams")} user={authUser} classes={classes} subjects={subjects} />{mobileNavigation}</>;
   }
 
   if (view === "create-exam" && loggedInAs === "teacher" && authUser) {
-    return <TeacherExamsPage onLogout={handleLogout} onFeed={() => setView("feed")} onTeacherSubjects={() => setView("teacher")} onTeacherExams={() => setView("teacher-exams")} user={authUser} classes={classes} subjects={subjects} />;
+    return <><TeacherExamsPage onLogout={handleLogout} onFeed={() => setView("feed")} onTeacherSubjects={() => setView("teacher")} onTeacherExams={() => setView("teacher-exams")} user={authUser} classes={classes} subjects={subjects} />{mobileNavigation}</>;
   }
 
   return (
@@ -988,6 +1108,7 @@ export default function App() {
         </div>
       )}
       {(paymentPaper || paymentPapers) && <PaymentModal userId={authUser?.id || ""} paper={paymentPaper || undefined} papers={paymentPapers || undefined} onClose={() => { setPaymentPaper(null); setPaymentPapers(null); }} onSuccess={handlePurchaseSuccess} />}
+      {mobileNavigation}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import {
-  Bell, BookOpen, Calculator, Compass, Dna, Download, Flame,
-  FlaskConical, GraduationCap, Heart, Home, Landmark, Search, ShieldCheck,
+  Bell, BookOpen, Calculator, Dna, Download, Flame,
+  FlaskConical, GraduationCap, Heart, Landmark, Search, ShieldCheck,
   ShoppingCart, School, Trophy, UserRound, Headset, ArrowRight,
 } from "lucide-react";
 import type { AuthUser, CatalogSubject, Paper } from "../types";
@@ -15,6 +15,7 @@ type StorefrontHomeProps = {
   user: AuthUser | null;
   cartCount: number;
   isCartOpen?: boolean;
+  activeSection: "home" | "explore";
   purchasedIds: Set<string>;
   savedIds: Set<string>;
   onExplore: () => void;
@@ -46,10 +47,10 @@ const featuredSubjectRules = [
 ];
 
 export function StorefrontHome(props: StorefrontHomeProps) {
-  const [activeSection, setActiveSection] = useState<"home" | "explore">("home");
   const [selectedLevel, setSelectedLevel] = useState("");
   const {
     papers, subjects, search, setSearch, user, cartCount, isCartOpen = false, purchasedIds, savedIds,
+    activeSection,
     onExplore, onExams, onHome, onSelectLevel, onSelectSubject, onMyPurchases, onProfile,
     onNotifications, onCart, onPaperAction, onToggleSaved,
   } = props;
@@ -73,23 +74,19 @@ export function StorefrontHome(props: StorefrontHomeProps) {
     }));
   const categoryItems = [...featuredSubjects, ...fallbackSubjects].slice(0, 4);
   const openExplorer = () => {
-    setActiveSection("explore");
     onExplore();
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const openHome = () => {
-    setActiveSection("home");
     setSelectedLevel("");
     onHome();
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const selectLevel = (level: string) => {
-    setActiveSection("explore");
     setSelectedLevel(level);
     onSelectLevel(level);
   };
   const selectSubject = (subject: string) => {
-    setActiveSection("explore");
     setSelectedLevel("");
     onSelectSubject(subject);
   };
@@ -266,14 +263,6 @@ export function StorefrontHome(props: StorefrontHomeProps) {
         )}
       </main>
 
-      <nav className="storefront-bottom-nav fixed inset-x-0 bottom-0 z-40 md:hidden" aria-label="Navigation inférieure">
-        <div className="mx-auto grid max-w-[520px] grid-cols-4 px-3 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-2">
-          <button type="button" className={`flex flex-col items-center gap-1 ${activeSection === "home" ? "text-emerald-700" : "text-slate-700"}`} onClick={openHome} aria-current={activeSection === "home" ? "page" : undefined}><Home size={23} fill={activeSection === "home" ? "currentColor" : "none"}/><span className={`text-[11px] ${activeSection === "home" ? "font-extrabold" : "font-bold"}`}>Accueil</span>{activeSection === "home" && <span className="h-1 w-14 rounded-full bg-emerald-700"/>}</button>
-          <button type="button" className={`flex flex-col items-center gap-1 ${activeSection === "explore" ? "text-emerald-700" : "text-slate-700"}`} onClick={openExplorer} aria-current={activeSection === "explore" ? "page" : undefined}><Compass size={23}/><span className={`text-[11px] ${activeSection === "explore" ? "font-extrabold" : "font-bold"}`}>Explorer</span>{activeSection === "explore" && <span className="h-1 w-14 rounded-full bg-emerald-700"/>}</button>
-          <button type="button" className={`relative flex flex-col items-center gap-1 ${isCartOpen ? "text-emerald-700" : "text-slate-700"}`} onClick={onCart} aria-current={isCartOpen ? "page" : undefined}><ShoppingCart size={23}/>{cartCount > 0 && <span className="absolute left-[calc(50%+7px)] top-[-2px] grid h-[17px] min-w-[17px] place-items-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white">{cartCount}</span>}<span className="text-[11px] font-bold">Panier</span>{isCartOpen && <span className="h-1 w-14 rounded-full bg-emerald-700"/>}</button>
-          <button type="button" className="flex flex-col items-center gap-1 text-slate-700" onClick={onProfile}><UserRound size={23}/><span className="text-[11px] font-bold">Profil</span></button>
-        </div>
-      </nav>
     </div>
   );
 }
