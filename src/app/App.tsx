@@ -54,7 +54,7 @@ function MobileBottomNavigation({
     `text-[11px] ${activeItem === item ? "font-extrabold" : "font-bold"}`;
 
   return (
-    <nav className="storefront-bottom-nav fixed bottom-0 left-1/2 z-40 w-full max-w-[520px] -translate-x-1/2" aria-label="Navigation inférieure">
+    <nav className="storefront-bottom-nav fixed bottom-0 left-1/2 z-40 w-full max-w-[520px] -translate-x-1/2 md:hidden" aria-label="Navigation inférieure">
       <div className="mx-auto grid max-w-[520px] grid-cols-4 px-3 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-2">
         <button type="button" className={buttonClass("home")} onClick={onHome} aria-current={activeItem === "home" ? "page" : undefined}>
           <Home size={23} fill={activeItem === "home" ? "currentColor" : "none"} />
@@ -93,6 +93,7 @@ export default function App() {
   const [paymentPaper, setPaymentPaper] = useState<Paper | null>(null);
   const [paymentPapers, setPaymentPapers] = useState<Paper[] | null>(null);
   const [pendingPurchasePaper, setPendingPurchasePaper] = useState<Paper | null>(null);
+  const [pendingPurchaseAction, setPendingPurchaseAction] = useState<"cart" | "checkout">("cart");
   const [purchasedIds, setPurchasedIds] = useState<Set<string>>(new Set());
   const [purchaseHistory, setPurchaseHistory] = useState<PurchaseHistoryItem[]>([]);
   const [cartIds, setCartIds] = useState<string[]>([]);
@@ -136,6 +137,7 @@ export default function App() {
         setCartOpen(false);
       }
     };
+
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
@@ -312,6 +314,14 @@ export default function App() {
     return () => { es?.close() }
   }, [])
 
+  const handleCloseAuth = () => {
+    setAuthOpen(false);
+    setShouldRedirectStudentToExams(false);
+    setShouldOpenCartAfterLogin(false);
+    setPendingPurchasePaper(null);
+    setPendingPurchaseAction("cart");
+  };
+
   const handleLogin = async (user: AuthUser) => {
     setAuthUser(user);
     setLoggedInAs(user.role);
@@ -320,14 +330,19 @@ export default function App() {
     setAuthOpen(false);
 
     if (pendingPurchasePaper) {
-      setView("feed");
       if (user.role === "student" || user.role === "teacher") {
-        setCartIds(prev => prev.includes(pendingPurchasePaper.id) ? prev : [...prev, pendingPurchasePaper.id]);
-        toast.success("Sujet ajoute au panier.");
+        if (pendingPurchaseAction === "checkout") {
+          setPaymentPaper(pendingPurchasePaper);
+        } else {
+          setView("feed");
+          setCartIds(prev => prev.includes(pendingPurchasePaper.id) ? prev : [...prev, pendingPurchasePaper.id]);
+          toast.success("Sujet ajoute au panier.");
+        }
       } else {
         toast("Connectez-vous avec un compte grand public pour acheter ce sujet.");
       }
       setPendingPurchasePaper(null);
+      setPendingPurchaseAction("cart");
       return;
     }
 
@@ -471,6 +486,7 @@ export default function App() {
   const addToCart = (paper: Paper) => {
     if (!loggedInAs) {
       setPendingPurchasePaper(paper);
+      setPendingPurchaseAction("cart");
       setAuthModalMode("login");
       setAuthOpen(true);
       toast("Connectez-vous ou creez un compte pour ajouter ce sujet au panier.");
@@ -510,6 +526,7 @@ export default function App() {
     }
     if (!authUser) {
       setPendingPurchasePaper(paper);
+      setPendingPurchaseAction("cart");
       setAuthModalMode("login");
       setAuthOpen(true);
       toast("Connectez-vous ou créez un compte pour finaliser l'achat.");
@@ -529,6 +546,30 @@ export default function App() {
     document.body.appendChild(link);
     link.click();
     link.remove();
+  };
+
+  const handleBuyNow = (paper: Paper) => {
+    if (authUser?.role === "school") {
+      handlePaperBuy(paper);
+      return;
+    }
+    if (!authUser) {
+      setPendingPurchasePaper(paper);
+      setPendingPurchaseAction("checkout");
+      setAuthModalMode("login");
+      setAuthOpen(true);
+      toast("Connectez-vous pour acheter ce sujet.");
+      return;
+    }
+    if (authUser.role !== "student" && authUser.role !== "teacher") {
+      toast.error("Ce compte ne peut pas acheter de sujet.");
+      return;
+    }
+    if (purchasedIds.has(paper.id)) {
+      downloadPaper(paper);
+      return;
+    }
+    setPaymentPaper(paper);
   };
 
   const removeFromCart = (paperId: string) => {
@@ -579,7 +620,8 @@ export default function App() {
           isPurchased={effectivePurchasedIds.has(selectedPaper.id)}
           isSaved={savedIds.has(selectedPaper.id)}
           onBack={() => window.history.back()}
-          onPaperAction={(paper, purchased) => purchased ? downloadPaper(paper) : handlePaperBuy(paper)}
+          onAddToCart={handlePaperBuy}
+          onBuyNow={handleBuyNow}
           onToggleSaved={paperId => setSavedIds(current => {
             const next = new Set(current);
             if (next.has(paperId)) next.delete(paperId);
@@ -587,7 +629,7 @@ export default function App() {
             return next;
           })}
         />
-        {authOpen && <AuthModal initialMode={authModalMode} onClose={() => { setAuthOpen(false); setShouldRedirectStudentToExams(false); setShouldOpenCartAfterLogin(false); }} onLogin={handleLogin} schools={schools} />}
+        {authOpen && <AuthModal initialMode={authModalMode} onClose={handleCloseAuth} onLogin={handleLogin} schools={schools} />}
         {(paymentPaper || paymentPapers) && authUser && <PaymentModal userId={authUser.id} paper={paymentPaper || undefined} papers={paymentPapers || undefined} onClose={() => { setPaymentPaper(null); setPaymentPapers(null); }} onSuccess={handlePurchaseSuccess} />}
         {mobileNavigation}
       </>
@@ -780,7 +822,7 @@ export default function App() {
             </p>
           </footer>
         </main>
-        {authOpen && <AuthModal initialMode={authModalMode} onClose={() => { setAuthOpen(false); setShouldRedirectStudentToExams(false); }} onLogin={handleLogin} schools={schools} />}
+        {authOpen && <AuthModal initialMode={authModalMode} onClose={handleCloseAuth} onLogin={handleLogin} schools={schools} />}
       </div>
       {mobileNavigation}
       </>
@@ -835,7 +877,7 @@ export default function App() {
           })}
         />
         {schoolCatalogBlocked && <div className="fixed bottom-24 left-1/2 z-30 w-[min(92vw,36rem)] -translate-x-1/2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center text-sm text-amber-900 shadow-lg md:bottom-5"><strong>Abonnement non valide.</strong> L’accès aux sujets est bloqué tant que l’abonnement de votre école n’est pas actif.</div>}
-        {authOpen && <AuthModal initialMode={authModalMode} onClose={() => { setAuthOpen(false); setShouldRedirectStudentToExams(false); setShouldOpenCartAfterLogin(false); }} onLogin={handleLogin} schools={schools} />}
+        {authOpen && <AuthModal initialMode={authModalMode} onClose={handleCloseAuth} onLogin={handleLogin} schools={schools} />}
         {(paymentPaper || paymentPapers) && authUser && <PaymentModal userId={authUser.id} paper={paymentPaper || undefined} papers={paymentPapers || undefined} onClose={() => { setPaymentPaper(null); setPaymentPapers(null); }} onSuccess={handlePurchaseSuccess} />}
         {cartOpen && authUser && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl"><div className="flex items-center justify-between"><p className="font-black text-slate-900">Mon panier</p><button onClick={() => setCartOpen(false)} className="rounded-full p-2 text-slate-500 hover:bg-slate-100" aria-label="Fermer le panier">×</button></div>{cartPapers.length ? <div className="mt-4 space-y-3">{cartPapers.map(paper => <div key={paper.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"><div className="min-w-0"><p className="truncate text-sm font-bold">{paper.title}</p><p className="text-xs text-slate-500">{paper.subject} · {paper.level}</p></div><button onClick={() => removeFromCart(paper.id)} className="text-xs font-bold text-red-600">Retirer</button></div>)}<button onClick={() => void checkoutCart()} className="w-full rounded-xl bg-emerald-700 py-3 text-sm font-black text-white">Valider le panier · {cartPapers.reduce((sum, paper) => sum + paper.price, 0).toLocaleString("fr-FR")} FCFA</button></div> : <p className="mt-4 text-sm text-slate-500">Votre panier est vide.</p>}</div></div>}
         {mobileNavigation}
@@ -1105,7 +1147,7 @@ export default function App() {
         </div>
       </div>
 
-      {authOpen && <AuthModal initialMode={authModalMode} onClose={() => { setAuthOpen(false); setShouldRedirectStudentToExams(false); }} onLogin={handleLogin} schools={schools} />}
+      {authOpen && <AuthModal initialMode={authModalMode} onClose={handleCloseAuth} onLogin={handleLogin} schools={schools} />}
       {cartOpen && authUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">

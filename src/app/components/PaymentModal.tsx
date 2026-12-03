@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { X, CheckCircle, Download, Phone, AlertCircle, RotateCcw } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, CheckCircle, CreditCard, Download, Phone, RotateCcw, ShieldCheck, Smartphone, X } from "lucide-react";
 import { PaymentStep, Paper } from "../types";
 import { apiUrl } from "../../lib/api";
 
@@ -17,7 +17,7 @@ export function PaymentModal({
   userId: string;
 }) {
   const [step, setStep] = useState<PaymentStep>("operator");
-  const [operator, setOperator] = useState<"airtel" | null>(null);
+  const [operator, setOperator] = useState<"airtel" | null>("airtel");
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
   const [statusMessage, setStatusMessage] = useState("Confirmez le paiement sur votre téléphone");
@@ -25,6 +25,7 @@ export function PaymentModal({
   const total = items.reduce((sum, item) => sum + item.price, 0);
   const title = items.length > 1 ? `${items.length} sujets dans le panier` : items[0]?.title || "Paiement";
   const [isProcessing, setIsProcessing] = useState(false);
+  const activeStage = step === "success" ? 2 : 1;
 
   const validatePhoneForOperator = (value: string) => {
     const digits = value.replace(/\D/g, "");
@@ -108,39 +109,102 @@ export function PaymentModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#17241f]/55 backdrop-blur-sm p-4">
-    <div className="payment-dialog max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto">
-        {step !== "success" && (
-          <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-slate-100">
-            <div>
-              <h2 className="font-bold text-slate-900">Paiement Mobile Money</h2>
-              <p className="text-xs text-slate-400 mt-0.5 truncate max-w-[220px]">{title}</p>
-            </div>
-            <button onClick={onClose} className="p-1.5 rounded-full hover:bg-slate-100 transition-colors">
-              <X size={16} className="text-slate-500" />
-            </button>
+    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-[#f7faf9] md:items-center md:bg-[#17241f]/55 md:p-4 md:backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-labelledby="payment-title" className="payment-dialog flex min-h-dvh w-full max-w-none flex-col overflow-y-auto rounded-none border-0 md:min-h-0 md:max-h-[calc(100dvh-2rem)] md:max-w-lg md:rounded-[28px] md:border">
+        <header className="sticky top-0 z-10 flex min-h-14 items-center gap-3 border-b border-slate-100 bg-white px-4 py-2">
+          <button
+            type="button"
+            onClick={() => step === "phone" ? (setStep("operator"), setError("")) : onClose()}
+            aria-label={step === "phone" ? "Retour aux moyens de paiement" : "Fermer le paiement"}
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-700 transition hover:bg-emerald-50"
+          >
+            <ArrowLeft size={19} />
+          </button>
+          <div className="min-w-0 flex-1 text-center">
+            <h2 id="payment-title" className="text-sm font-black text-slate-950">Paiement</h2>
+            <p className="truncate text-[10px] font-semibold text-slate-500">{title}</p>
           </div>
-        )}
+          <button type="button" onClick={onClose} aria-label="Fermer" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100">
+            <X size={17} />
+          </button>
+        </header>
 
-        <div className="p-5">
+        <main className="flex-1 space-y-4 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-5">
+          <ol aria-label="Étapes du paiement" className="grid grid-cols-3 items-center">
+            {["Panier", "Paiement", "Confirmation"].map((label, index) => {
+              const isComplete = index < activeStage;
+              const isActive = index === activeStage;
+              return (
+                <li key={label} className="relative flex flex-col items-center gap-1.5 text-center">
+                  {index > 0 && <span aria-hidden="true" className={`absolute right-1/2 top-3 h-0.5 w-full -translate-y-1/2 ${index <= activeStage ? "bg-emerald-600" : "bg-slate-200"}`} />}
+                  <span className={`relative z-10 grid h-6 w-6 place-items-center rounded-full text-[10px] font-black ${isComplete || isActive ? "bg-emerald-700 text-white" : "bg-slate-200 text-slate-500"}`}>
+                    {isComplete ? <Check size={14} /> : index + 1}
+                  </span>
+                  <span className={`text-[10px] font-bold ${isActive || isComplete ? "text-emerald-800" : "text-slate-400"}`}>{label}</span>
+                </li>
+              );
+            })}
+          </ol>
+
           {step === "operator" && (
-            <div className="space-y-4">
-              <p className="text-sm font-semibold text-slate-600">Choisissez votre opérateur</p>
-              <div className="grid grid-cols-1 gap-3">
-                <button
-                  onClick={() => { setOperator("airtel"); setStep("phone"); }}
-                  className="flex flex-col items-center gap-2.5 p-4 rounded-xl border-2 border-slate-100 hover:border-red-500 hover:bg-red-50 transition-all"
-                >
-                  <div className="w-12 h-12 rounded-full bg-red-600 flex items-center justify-center shadow-sm">
-                    <span className="text-xs font-black text-white">AIR</span>
+            <section className="rounded-[22px] border border-emerald-100 bg-emerald-50/80 p-3.5">
+              <h3 className="text-xs font-black text-slate-900">Résumé de votre commande</h3>
+              <div className="mt-3 space-y-3">
+                {items.map(item => (
+                  <div key={item.id} className="flex items-center gap-3 rounded-2xl bg-white/90 p-2.5">
+                    <img src={/fran[cç]/i.test(item.subject) ? "/home-french.png" : "/home-math.png"} alt="" className="h-14 w-16 shrink-0 rounded-xl object-cover" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-black text-slate-900">{item.title}</p>
+                      <p className="mt-1 truncate text-[10px] font-semibold text-slate-500">{item.level} · {item.subject}</p>
+                    </div>
+                    <span className="shrink-0 text-[11px] font-black text-emerald-800">{item.price.toLocaleString("fr-FR")} F</span>
                   </div>
-                  <span className="text-xs font-bold text-slate-700">Airtel Money</span>
+                ))}
+              </div>
+              <div className="mt-3 flex items-center justify-between border-t border-emerald-200 pt-3">
+                <span className="text-xs font-bold text-slate-700">Total à payer</span>
+                <span className="text-xl font-black text-emerald-800">{total.toLocaleString("fr-FR")} FCFA</span>
+              </div>
+            </section>
+          )}
+
+          {step === "operator" && (
+            <div className="space-y-3">
+              <p className="text-xs font-black text-slate-900">Choisir un moyen de paiement</p>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={operator === "airtel"}
+                  onClick={() => { setOperator("airtel"); setError(""); }}
+                  className={`flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition ${operator === "airtel" ? "border-emerald-600 bg-emerald-50/70" : "border-slate-200 bg-white hover:border-emerald-300"}`}
+                >
+                  <span className="grid h-10 w-12 shrink-0 place-items-center rounded-xl bg-red-600 text-[9px] font-black text-white">airtel</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-black text-slate-900">Mobile Money</span>
+                    <span className="mt-0.5 block text-[10px] font-semibold text-slate-500">Airtel Money</span>
+                  </span>
+                  <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border ${operator === "airtel" ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-300 text-transparent"}`}>
+                    <Check size={12} />
+                  </span>
                 </button>
+                {[
+                  { label: "MTN Mobile Money", logo: "MTN", Icon: Smartphone },
+                  { label: "Carte bancaire", logo: "VISA", Icon: CreditCard },
+                  { label: "Orange Money", logo: "OM", Icon: Smartphone },
+                ].map(({ label, logo, Icon }) => (
+                  <div key={label} aria-disabled="true" className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 opacity-60">
+                    <span className="grid h-10 w-12 shrink-0 place-items-center rounded-xl bg-slate-100 text-[9px] font-black text-slate-500"><Icon size={16} /><span className="sr-only">{logo}</span></span>
+                    <span className="min-w-0 flex-1 text-xs font-bold text-slate-700">{label}</span>
+                    <span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-black text-slate-500">Bientôt</span>
+                  </div>
+                ))}
               </div>
-              <div className="bg-green-50 rounded-xl p-3 flex items-center justify-between">
-                <span className="text-sm text-slate-500">Montant total</span>
-                <span className="text-xl font-black text-emerald-900">{total.toLocaleString("fr-FR")} FCFA</span>
-              </div>
+              {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">{error}</p>}
+              <button type="button" onClick={() => operator ? setStep("phone") : setError("Choisissez un moyen de paiement.")} disabled={!operator} className="w-full rounded-full bg-emerald-700 py-3.5 text-sm font-black text-white transition hover:bg-emerald-800 disabled:bg-slate-300">
+                Payer maintenant
+              </button>
+              <p className="flex items-center justify-center gap-1.5 text-[10px] font-semibold text-slate-500"><ShieldCheck size={13} className="text-emerald-700" /> Paiement 100% sécurisé</p>
             </div>
           )}
 
@@ -278,7 +342,7 @@ export function PaymentModal({
               </div>
             </div>
           )}
-        </div>
+        </main>
       </div>
     </div>
   );

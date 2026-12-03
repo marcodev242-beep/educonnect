@@ -537,6 +537,13 @@ iframe {
     box-shadow: 0 24px 70px rgba(20, 45, 35, 0.2);
   }
 
+  @media (max-width: 767px) {
+    .payment-dialog {
+      border: 0;
+      border-radius: 0;
+    }
+  }
+
   .paper-card {
     border: 1px solid rgba(20, 36, 61, 0.08);
     border-radius: 1.5rem;

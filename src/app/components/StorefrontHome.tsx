@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import {
-  Bell, BookOpen, Calculator, Dna, Download, Flame,
+  Bell, BookOpen, Calculator, Dna, Download, Flame, LockKeyhole,
   FlaskConical, GraduationCap, Heart, Landmark, Search, ShieldCheck,
   ShoppingCart, School, Trophy, UserRound, Headset, ArrowRight,
 } from "lucide-react";
@@ -169,6 +169,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
                         <img src={image} alt="" className="h-full w-full object-cover" />
                         <span className="sr-only">{index === 0 ? "Populaire" : "Nouveau"}</span>
                       </button>
+                      {!purchased && <span aria-label="Sujet verrouillé jusqu’à l’achat" className="pointer-events-none absolute bottom-2 left-2 grid h-8 w-8 place-items-center rounded-full bg-white/95 text-emerald-800 shadow-sm"><LockKeyhole size={15} /></span>}
                       <button type="button" onClick={event => { event.stopPropagation(); onToggleSaved(paper.id); }} className={`absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-white/80 ${savedIds.has(paper.id) ? "text-pink-600" : "text-slate-500"}`} aria-label={savedIds.has(paper.id) ? "Retirer des favoris" : "Ajouter aux favoris"}>
                         <Heart size={18} fill={savedIds.has(paper.id) ? "currentColor" : "none"} />
                       </button>
@@ -244,6 +245,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
                         <button type="button" onClick={event => { event.stopPropagation(); onSelectPaper(paper); }} className="block aspect-[1.98] w-full overflow-hidden bg-slate-100" aria-label={`Voir le détail de ${paper.title}`}>
                           <img src={isFrench ? "/home-french.png" : "/home-math.png"} alt="" className="h-full w-full object-cover" />
                         </button>
+                        {!purchased && <span aria-label="Sujet verrouillé jusqu’à l’achat" className="pointer-events-none absolute bottom-2 left-2 grid h-8 w-8 place-items-center rounded-full bg-white/95 text-emerald-800 shadow-sm"><LockKeyhole size={15} /></span>}
                         <button type="button" onClick={event => { event.stopPropagation(); onToggleSaved(paper.id); }} className={`absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-white/90 ${savedIds.has(paper.id) ? "text-pink-600" : "text-slate-500"}`} aria-label={savedIds.has(paper.id) ? "Retirer des favoris" : "Ajouter aux favoris"}>
                           <Heart size={17} fill={savedIds.has(paper.id) ? "currentColor" : "none"} />
                         </button>
