@@ -144,7 +144,7 @@ export function StudentDashboard({
               </div>
             ) : purchasedPapers.map((p) => (
               <div key={p.id} className="rounded-[1.75rem] border border-white/70 bg-white/85 p-4 shadow-[0_18px_50px_rgba(15,23,42,0.08)] backdrop-blur-xl">
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                   <div
                     className="flex h-12 w-12 items-center justify-center rounded-2xl text-xs font-black text-white shadow-lg"
                     style={{ background: `linear-gradient(135deg, ${p.school.color || '#22c55e'}, rgba(15,23,42,0.16))` }}
@@ -155,10 +155,10 @@ export function StudentDashboard({
                     <p className="truncate text-sm font-black text-slate-800">{p.title}</p>
                     <p className="mt-1 text-xs text-slate-500">{p.level} · {p.subject}</p>
                   </div>
-                  <button onClick={() => setViewingPaper(p)} disabled={!p.fileUrl} className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 py-2 text-[11px] font-black uppercase tracking-[0.12em] text-emerald-800 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:text-slate-300">
+                  <button onClick={() => setViewingPaper(p)} disabled={!p.fileUrl} className="inline-flex items-center justify-center gap-2 rounded-full border border-emerald-200 bg-white px-3 py-2 text-[10px] font-black uppercase tracking-[0.08em] text-emerald-800 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:text-slate-300 sm:text-[11px] sm:tracking-[0.12em]">
                     <Eye size={12} /> Consulter
                   </button>
-                  <button onClick={() => downloadPaper(p)} disabled={!p.fileUrl} className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-3 py-2 text-[11px] font-black uppercase tracking-[0.12em] text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300">
+                  <button onClick={() => downloadPaper(p)} disabled={!p.fileUrl} className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-3 py-2 text-[10px] font-black uppercase tracking-[0.08em] text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300 sm:text-[11px] sm:tracking-[0.12em]">
                     <Download size={11} /> Télécharger
                   </button>
                 </div>
@@ -217,9 +217,9 @@ export function StudentDashboard({
       {viewingPaper && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label={`Consultation de ${viewingPaper.title}`}>
           <div className="flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-3 sm:flex-nowrap sm:gap-3 sm:px-4">
               <p className="min-w-0 flex-1 truncate text-sm font-black text-slate-800">{viewingPaper.title}</p>
-              <button onClick={() => downloadPaper(viewingPaper)} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white"><Download size={14}/> Télécharger</button>
+              <button onClick={() => downloadPaper(viewingPaper)} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white"><Download size={14}/><span className="hidden sm:inline">Télécharger</span></button>
               <button onClick={() => setViewingPaper(null)} aria-label="Fermer" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X size={18}/></button>
             </div>
             <div className="relative min-h-0 flex-1 bg-slate-100">

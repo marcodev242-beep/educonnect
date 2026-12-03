@@ -47,9 +47,9 @@ export function DashboardHeader({
 
   return (
     <header className="app-header sticky top-0 z-30">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3 sm:gap-4 sm:px-4">
+      <div className="mx-auto flex min-h-14 max-w-6xl items-center gap-2 px-3 py-2 sm:gap-4 sm:px-4">
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <div className="brand-mark h-10 w-10 overflow-hidden sm:h-11 sm:w-11">
             <img
               src="/logo.png"
@@ -63,7 +63,7 @@ export function DashboardHeader({
           </span>
         </div>
 
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1 sm:gap-2 md:gap-3">
 
           <InstallAppButton />
 
@@ -129,7 +129,7 @@ export function DashboardHeader({
               className="inline-flex shrink-0 items-center gap-2 rounded-full bg-emerald-700 px-3 py-2 text-xs font-black text-white shadow-md shadow-emerald-900/15 transition hover:bg-emerald-800 sm:px-4"
             >
               <BookOpen size={15} />
-              <span>Examens en ligne</span>
+              <span className="hidden sm:inline">Examens en ligne</span>
             </button>
           )}
 
@@ -140,7 +140,7 @@ export function DashboardHeader({
             <Bell size={15} />
           </button>
 
-          <span className={`hidden shrink-0 rounded-full px-2.5 py-1 text-xs font-bold sm:inline ${badgeColors[role]}`}>
+          <span className={`hidden shrink-0 rounded-full px-2.5 py-1 text-xs font-bold md:inline ${badgeColors[role]}`}>
             {labels[role]}
           </span>
 

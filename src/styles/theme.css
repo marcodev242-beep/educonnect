@@ -328,6 +328,46 @@
   }
 }
 
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 0;
+}
+
+body {
+  overflow-x: clip;
+}
+
+input,
+select,
+textarea,
+button {
+  max-width: 100%;
+}
+
+img,
+video,
+canvas,
+iframe {
+  max-width: 100%;
+}
+
+.app-shell,
+.landing-page,
+.storefront {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 639px) {
+  .app-shell main,
+  .landing-page main,
+  .storefront main {
+    min-width: 0;
+  }
+}
+
 @layer components {
   .landing-page {
     min-height: 100vh;

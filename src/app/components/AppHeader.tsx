@@ -58,7 +58,7 @@ export function AppHeader({
 
   return (
     <header className="app-header sticky top-0 z-40">
-      <div className="max-w-[1400px] mx-auto px-3 sm:px-4 h-[62px] sm:h-[72px] flex items-center gap-2 sm:gap-3">
+      <div className="mx-auto flex min-h-[62px] max-w-[1400px] items-center gap-2 px-3 py-2 sm:min-h-[72px] sm:px-4 sm:py-0 sm:gap-3">
         <button
           type="button"
           onClick={() => setView("home")}
@@ -85,7 +85,7 @@ export function AppHeader({
           </label>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <InstallAppButton />
           {authUser && dashboardView ? (
             <>
@@ -109,7 +109,7 @@ export function AppHeader({
                 title="Examens en ligne"
               >
                 <BookOpen size={16} />
-                <span className="text-xs font-black">Examens en ligne</span>
+                <span className="hidden text-xs font-black sm:inline">Examens en ligne</span>
               </button>
               <button
                 type="button"
@@ -130,7 +130,7 @@ export function AppHeader({
             </>
           ) : (
             <>
-              <button type="button" onClick={onOpenExams || (() => onOpenAuth("login"))} className="inline-flex h-10 items-center gap-2 rounded-full bg-emerald-700 px-3 text-xs font-black text-white shadow-md shadow-emerald-900/15 transition hover:bg-emerald-800 sm:px-4"><BookOpen size={15} /><span>Examens en ligne</span></button>
+              <button type="button" onClick={onOpenExams || (() => onOpenAuth("login"))} className="inline-flex h-10 items-center gap-2 rounded-full bg-emerald-700 px-3 text-xs font-black text-white shadow-md shadow-emerald-900/15 transition hover:bg-emerald-800 sm:px-4"><BookOpen size={15} /><span className="hidden sm:inline">Examens en ligne</span></button>
               <button
                 type="button"
                 onClick={() => onOpenAuth("login")}

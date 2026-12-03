@@ -59,9 +59,9 @@ export default function AdminMatieres({ onBack, setView }: { onBack: () => void;
   return (
     <div className="app-shell min-h-screen">
       <div className="max-w-4xl mx-auto px-4 pt-6 pb-12">
-        <div className="flex items-center justify-between mb-6">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-black">Matières</h1>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button onClick={() => onBack()} className="px-3 py-2 rounded-xl border">Retour</button>
             <button onClick={handleCreate} className="px-3 py-2 rounded-xl bg-green-600 text-white">+ Ajouter une matière</button>
           </div>
@@ -69,7 +69,7 @@ export default function AdminMatieres({ onBack, setView }: { onBack: () => void;
 
         <div className="surface-card p-4">
           {loading ? <p>Chargement...</p> : (
-            <table className="w-full table-auto">
+            <div className="w-full overflow-x-auto"><table className="w-full min-w-[600px] table-auto">
               <thead>
                 <tr>
                   <th className="text-left">Matière</th>
@@ -90,7 +90,7 @@ export default function AdminMatieres({ onBack, setView }: { onBack: () => void;
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
       </div>

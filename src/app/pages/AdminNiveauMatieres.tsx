@@ -73,9 +73,9 @@ export default function AdminNiveauMatieres({ onBack }: { onBack: () => void; se
   return (
     <div className="app-shell min-h-screen">
       <div className="max-w-4xl mx-auto px-4 pt-6 pb-12">
-        <div className="flex items-center justify-between mb-6">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-black">Matières du niveau</h1>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button onClick={() => { localStorage.removeItem('educonnect-admin-current-niveau'); onBack(); }} className="px-3 py-2 rounded-xl border">Retour</button>
             <button onClick={handleSave} className="px-3 py-2 rounded-xl bg-green-600 text-white">Enregistrer</button>
           </div>
@@ -88,8 +88,8 @@ export default function AdminNiveauMatieres({ onBack }: { onBack: () => void; se
             <p className="text-sm mb-3">Niveau: <strong>{niveauId}</strong></p>
             {loading ? <p>Chargement...</p> : (
               <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <input placeholder="Rechercher une matière..." value={filter} onChange={e => setFilter(e.target.value)} className="flex-1 border rounded px-3 py-2" />
+                <div className="flex flex-wrap items-center gap-2">
+                  <input placeholder="Rechercher une matière..." value={filter} onChange={e => setFilter(e.target.value)} className="min-w-0 flex-1 border rounded px-3 py-2" />
                   <button onClick={selectAll} className="px-3 py-2 rounded border">Tout</button>
                   <button onClick={deselectAll} className="px-3 py-2 rounded border">Aucun</button>
                 </div>
@@ -105,8 +105,8 @@ export default function AdminNiveauMatieres({ onBack }: { onBack: () => void; se
 
                 <div className="pt-2 border-t mt-2">
                   <p className="text-sm font-semibold mb-2">Créer une nouvelle matière</p>
-                  <div className="flex gap-2">
-                    <input placeholder="Nom de la matière" value={newMatiereName} onChange={e => setNewMatiereName(e.target.value)} className="flex-1 border rounded px-3 py-2" />
+                  <div className="flex flex-wrap gap-2">
+                    <input placeholder="Nom de la matière" value={newMatiereName} onChange={e => setNewMatiereName(e.target.value)} className="min-w-0 flex-1 border rounded px-3 py-2" />
                     <button onClick={handleCreateMatiere} className="px-3 py-2 rounded bg-green-600 text-white">Créer</button>
                   </div>
                 </div>

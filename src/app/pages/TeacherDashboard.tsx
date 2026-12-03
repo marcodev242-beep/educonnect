@@ -344,7 +344,7 @@ export function TeacherDashboard({
 
   return (
     <div className="app-shell min-h-screen">
-      <DashboardHeader role="teacher" name={user.name} onLogout={onLogout} onFeed={onFeed} onTeacherExams={onTeacherExams} />
+      <DashboardHeader role="teacher" name={user.name} onLogout={onLogout} onFeed={onFeed} onTeacherSubjects={() => setTab("publications")} onTeacherExams={onTeacherExams} />
       <div className="max-w-6xl mx-auto px-4 pt-6 pb-12">
         <div className="dashboard-hero p-6 text-white">
           <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
