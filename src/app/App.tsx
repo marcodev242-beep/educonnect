@@ -4,9 +4,11 @@ import { AppHeader } from "./components/AppHeader";
 import { Toaster } from "./components/ui/sonner";
 import { toast } from "sonner";
 import { HeroPanel } from "./components/HeroPanel";
+import { StorefrontHome } from "./components/StorefrontHome";
 import { PaperCard } from "./components/PaperCard";
 import { AuthModal } from "./components/AuthModal";
 import { apiUrl } from "../lib/api";
+import { paperMatchesSearch } from "../lib/catalog-search";
 import { PaymentModal } from "./components/PaymentModal";
 import { StudentDashboard } from "./pages/StudentDashboard";
 import { TeacherDashboard } from "./pages/TeacherDashboard";
@@ -336,7 +338,7 @@ export default function App() {
     if (schoolCatalogBlocked) return false;
     if (filterClass && p.level !== filterClass) return false;
     if (filterSubject && p.subject !== filterSubject) return false;
-    if (search && !p.title.toLowerCase().includes(search.toLowerCase()) && !p.subject.toLowerCase().includes(search.toLowerCase())) return false;
+    if (search && !paperMatchesSearch(p, search)) return false;
     return true;
   });
 
@@ -384,6 +386,46 @@ export default function App() {
     toast.success("Sujet ajoute au panier.");
   };
 
+  const handlePaperBuy = (paper: Paper) => {
+    if (authUser?.role === "school" && !schoolHasActiveSubscription) {
+      toast.error("Abonnement non valide. Activez votre abonnement pour accéder aux sujets.");
+      return;
+    }
+    if (authUser?.role === "school" && schoolHasActiveSubscription) {
+      const schoolStorageKey = `educonnect-school-downloads-${authUser.id}`;
+      const stored = localStorage.getItem(schoolStorageKey);
+      const current = stored ? JSON.parse(stored) as string[] : [];
+      localStorage.setItem(schoolStorageKey, JSON.stringify(Array.from(new Set([...current, paper.id]))));
+      if (paper.fileUrl) {
+        const link = document.createElement("a");
+        link.href = paper.fileUrl;
+        link.click();
+      }
+      return;
+    }
+    if (!authUser) {
+      setPendingPurchasePaper(paper);
+      setAuthModalMode("login");
+      setAuthOpen(true);
+      toast("Connectez-vous ou créez un compte pour finaliser l'achat.");
+      return;
+    }
+    if (authUser.role === "student" || authUser.role === "teacher") {
+      addToCart(paper);
+      return;
+    }
+    setPaymentPaper(paper);
+  };
+
+  const downloadPaper = (paper: Paper) => {
+    if (!paper.fileUrl) return;
+    const link = document.createElement("a");
+    link.href = paper.fileUrl;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  };
+
   const removeFromCart = (paperId: string) => {
     setCartIds(prev => prev.filter(id => id !== paperId));
   };
@@ -403,200 +445,50 @@ export default function App() {
 
   if (view === "home") {
     return (
-      <div className="landing-page min-h-screen relative overflow-hidden">
+      <>
         <Toaster />
-        <main className="relative mx-auto max-w-7xl px-4 py-8 sm:py-10 lg:py-16">
-          <section className="grid items-center gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-10">
-            <div className="space-y-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-900/10 bg-white/90 px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-emerald-950 shadow-sm backdrop-blur animate-[fadeIn_0.8s_ease-out]">
-                <Award size={14} className="text-amber-600" /> EduConnect Congo
-              </div>
-
-              <div className="space-y-4">
-                <div className="grid grid-cols-[minmax(6.5rem,0.8fr)_minmax(0,2fr)] items-center gap-3 sm:grid-cols-[minmax(9rem,0.9fr)_minmax(0,2fr)] sm:gap-4">
-                  <img
-                    src="/eleve-accueil.png"
-                    alt="Élève souriante tenant ses cahiers"
-                    className="mx-auto h-40 w-full object-contain sm:h-56 lg:h-80"
-                  />
-                  <h1 className="landing-title text-[1.65rem] text-[#173b32] leading-[1.04] sm:text-5xl lg:text-6xl animate-[fadeInUp_0.9s_ease-out]">
-                    Les bons sujets, au bon niveau.
-                  </h1>
-                </div>
-                <p className="max-w-2xl text-base leading-7 text-slate-700 sm:text-lg sm:leading-8 animate-[fadeInUp_1.1s_ease-out]">
-                  Révisez avec des ressources classées par niveau, matière et trimestre. Enseignants, écoles et familles partagent ici des sujets pour progresser.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-3 animate-[fadeInUp_1.3s_ease-out]">
-                <button onClick={handleEnterApp} className="rounded-lg bg-emerald-800 px-6 py-3.5 text-sm font-black text-white shadow-[0_12px_28px_rgba(6,78,59,0.2)] transition-all hover:-translate-y-0.5 hover:bg-emerald-900">
-                  Parcourir les sujets
-                </button>
-                <button onClick={() => handleOpenAuth("register")} className="rounded-lg border border-slate-300 bg-white/90 px-6 py-3.5 text-sm font-black text-slate-800 shadow-sm transition-all hover:border-amber-500 hover:text-emerald-900">
-                  Créer un compte
-                </button>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-3">
-                {[
-                  { label: "Connexion rapide", value: "01" },
-                  { label: "Téléchargement simple", value: "02" },
-                  { label: "Publication directe", value: "03" },
-                ].map((item) => (
-                  <div key={item.label} className="rounded-lg border border-slate-200 bg-white/90 px-4 py-3 shadow-sm backdrop-blur transition-all duration-300 hover:-translate-y-1 hover:border-amber-300 hover:shadow-md">
-                    <p className="text-lg font-black text-amber-700">{item.value}</p>
-                    <p className="text-sm text-slate-600">{item.label}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="relative animate-[fadeInRight_1s_ease-out]">
-              <div className="relative overflow-hidden rounded-xl border border-white/80 bg-white/90 shadow-[0_24px_70px_rgba(23,59,50,0.2)] backdrop-blur-xl transition-transform duration-500 hover:-translate-y-1">
-                <div
-                  className="relative min-h-[470px] overflow-hidden bg-cover bg-center sm:rounded-xl"
-                  style={{
-                    backgroundImage: "linear-gradient(135deg, rgba(15, 39, 33, 0.78), rgba(15, 63, 53, 0.34)), url('/livres.jpg')",
-                  }}
-                >
-                  <div className="relative flex min-h-[470px] flex-col justify-between gap-8 p-5 text-white sm:p-7">
-                    <div className="flex items-center justify-between">
-                      <div className="rounded-full border border-white/25 bg-emerald-950/30 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-white backdrop-blur-sm">
-                        Nouveau parcours
-                      </div>
-                      <div className="rounded-lg bg-slate-950/30 px-3 py-2 text-right ring-1 ring-white/20 backdrop-blur-sm">
-                        <p className="text-[10px] uppercase tracking-[0.18em] text-white/85">En ligne</p>
-                        <p className="text-lg font-black">24/7</p>
-                      </div>
-                    </div>
-
-                    <div>
-                      <h2 className="max-w-sm text-3xl font-black leading-tight sm:text-4xl">Une expérience pensée pour chaque profil.</h2>
-                      <div className="mt-5 grid gap-3">
-                        {[
-                          "Enseignant : publication directe, sans dépendre d’une école.",
-                          "École : accès aux contenus et téléchargement global.",
-                          "Grand public : consultation et achat des sujets.",
-                        ].map((item) => (
-                          <div key={item} className="rounded-lg border border-white/20 bg-slate-950/35 px-3 py-3 text-sm font-semibold text-white backdrop-blur-sm">
-                            {item}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="rounded-lg border border-white/20 bg-slate-950/30 p-4 backdrop-blur-sm">
-                        <p className="text-[10px] uppercase tracking-[0.2em] text-emerald-100">Plateforme sécurisée</p>
-                        <p className="mt-2 text-xl font-black">100% moderne</p>
-                      </div>
-                      <div className="rounded-lg border border-amber-200/50 bg-amber-700/35 p-4 backdrop-blur-sm">
-                        <p className="text-[10px] uppercase tracking-[0.2em] text-emerald-100">Accès rapide</p>
-                        <p className="mt-2 text-xl font-black">Souscription + achat</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section className="mt-10 grid gap-4 sm:mt-12 md:grid-cols-3">
-            {[
-              { title: "Ressources triées", desc: "Trouvez rapidement les bons sujets par niveau et matière." },
-              { title: "Expérience fluide", desc: "Une interface simple, claire et pensée pour gagner du temps." },
-              { title: "Accès maîtrisé", desc: "Chaque profil voit exactement ce qu’il doit voir." },
-            ].map((card) => (
-              <div key={card.title} className="rounded-lg border border-slate-200 bg-white/90 p-5 shadow-sm backdrop-blur transition-all duration-300 hover:-translate-y-1 hover:border-amber-300 hover:shadow-lg">
-                <h3 className="text-lg font-black text-[#173b32]">{card.title}</h3>
-                <p className="mt-2 text-sm leading-7 text-slate-600">{card.desc}</p>
-              </div>
-            ))}
-          </section>
-
-          <section className="mt-16 sm:mt-20">
-            <div className="mx-auto mb-8 max-w-2xl text-center">
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-amber-700">Apprendre ensemble</p>
-              <h2 className="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
-                La lecture ouvre de nouveaux horizons.
-              </h2>
-              <p className="mt-3 text-sm leading-7 text-slate-600 sm:text-base">
-                Lire, réviser et partager ses connaissances : chaque moment compte pour progresser.
-              </p>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                {
-                  image: "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=900&q=80",
-                  alt: "Un élève qui travaille sur un exercice écrit pour réviser",
-                  caption: "Des sujets pour mieux se préparer",
-                },
-                {
-                  image: "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=80",
-                  alt: "Une classe d’élèves en cours, à différents niveaux",
-                  caption: "Choisissez selon votre niveau",
-                },
-                {
-                  image: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80",
-                  alt: "Une personne qui consulte des ressources sur un ordinateur portable",
-                  caption: "Accédez aux sujets en quelques clics",
-                },
-                {
-                  image: "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=900&q=80",
-                  alt: "Des livres ouverts et des notes pour réviser",
-                  caption: "Des ressources utiles pour réussir",
-                },
-              ].map((item) => (
-                <figure
-                  key={item.caption}
-                  className="group relative h-64 overflow-hidden rounded-lg bg-slate-200 shadow-md ring-1 ring-black/5 sm:h-72"
-                >
-                  <img
-                    src={item.image}
-                    alt={item.alt}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/15 to-transparent" />
-                  <figcaption className="absolute inset-x-0 bottom-0 p-5 text-lg font-black text-white">
-                    {item.caption}
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-          </section>
-
-          <footer className="mt-14 border-t border-emerald-200/70 py-7 sm:mt-20 sm:py-8">
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-3">
-                <img src="/logo.png" alt="" className="h-11 w-11 rounded-xl object-cover" />
-                <div>
-                  <p className="font-black text-slate-900">EduConnect Congo</p>
-                  <p className="mt-0.5 text-sm text-slate-500">Les bons sujets pour mieux se préparer.</p>
-                </div>
-              </div>
-              <nav aria-label="Liens de pied de page" className="flex flex-wrap gap-x-6 gap-y-3 text-sm font-bold text-slate-600">
-                <button type="button" onClick={handleEnterApp} className="transition-colors hover:text-green-700">
-                  Parcourir les sujets
-                </button>
-                <button type="button" onClick={() => handleOpenAuth("register")} className="transition-colors hover:text-green-700">
-                  Créer un compte
-                </button>
-                <button type="button" onClick={() => handleOpenAuth("login")} className="transition-colors hover:text-green-700">
-                  Se connecter
-                </button>
-              </nav>
-            </div>
-            <p className="mt-6 border-t border-slate-200/70 pt-5 text-xs text-slate-400">
-              © {new Date().getFullYear()} EduConnect Congo. Tous droits réservés.
-            </p>
-          </footer>
-        </main>
+        <StorefrontHome
+          papers={papers}
+          subjects={subjects}
+          search={search}
+          setSearch={setSearch}
+          user={authUser}
+          cartCount={cartPapers.length}
+          purchasedIds={effectivePurchasedIds}
+          savedIds={savedIds}
+          onHome={() => setView("home")}
+          onExplore={() => setView("feed")}
+          onSelectLevel={level => { setFilterClass(""); setFilterSubject(""); setSearch(level); setView("feed"); }}
+          onSelectSubject={subject => { setFilterClass(""); setSearch(""); setFilterSubject(subject); setView("feed"); }}
+          onMyPurchases={() => {
+            if (!authUser) { handleOpenAuth("login"); return; }
+            setView(getDefaultViewForRole(authUser.role));
+          }}
+          onProfile={() => {
+            if (!authUser) { handleOpenAuth("login"); return; }
+            setView(getDefaultViewForRole(authUser.role));
+          }}
+          onNotifications={() => {
+            if (!authUser) { handleOpenAuth("login"); return; }
+            toast("Vous n’avez pas de nouvelle notification.");
+          }}
+          onCart={() => {
+            if (!authUser) { handleOpenAuth("login"); return; }
+            setCartOpen(true);
+          }}
+          onPaperAction={(paper, purchased) => purchased ? downloadPaper(paper) : handlePaperBuy(paper)}
+          onToggleSaved={paperId => setSavedIds(current => {
+            const next = new Set(current);
+            if (next.has(paperId)) next.delete(paperId); else next.add(paperId);
+            return next;
+          })}
+        />
         {authOpen && <AuthModal initialMode={authModalMode} onClose={() => { setAuthOpen(false); setShouldRedirectStudentToExams(false); }} onLogin={handleLogin} schools={schools} />}
-      </div>
+        {(paymentPaper || paymentPapers) && authUser && <PaymentModal userId={authUser.id} paper={paymentPaper || undefined} papers={paymentPapers || undefined} onClose={() => { setPaymentPaper(null); setPaymentPapers(null); }} onSuccess={handlePurchaseSuccess} />}
+        {cartOpen && authUser && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl"><div className="flex items-center justify-between"><p className="font-black text-slate-900">Mon panier</p><button onClick={() => setCartOpen(false)} className="rounded-full p-2 text-slate-500 hover:bg-slate-100" aria-label="Fermer le panier">×</button></div>{cartPapers.length ? <div className="mt-4 space-y-3">{cartPapers.map(paper => <div key={paper.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"><div className="min-w-0"><p className="truncate text-sm font-bold">{paper.title}</p><p className="text-xs text-slate-500">{paper.subject} · {paper.level}</p></div><button onClick={() => removeFromCart(paper.id)} className="text-xs font-bold text-red-600">Retirer</button></div>)}<button onClick={() => void checkoutCart()} className="w-full rounded-xl bg-emerald-700 py-3 text-sm font-black text-white">Valider le panier · {cartPapers.reduce((sum, paper) => sum + paper.price, 0).toLocaleString("fr-FR")} FCFA</button></div> : <p className="mt-4 text-sm text-slate-500">Votre panier est vide.</p>}</div></div>}
+      </>
     );
   }
-
   if (view === "student" && loggedInAs === "student" && authUser) {
     return (
       <>
@@ -772,39 +664,7 @@ export default function App() {
                   <PaperCard
                     key={p.id}
                     paper={p}
-                    onBuy={paper => {
-                      if (loggedInAs === "school" && !schoolHasActiveSubscription) {
-                        toast.error("Abonnement non valide. Activez votre abonnement pour accéder aux sujets.");
-                        return;
-                      }
-                      if (loggedInAs === "school" && schoolHasActiveSubscription) {
-                        const schoolStorageKey = `educonnect-school-downloads-${authUser?.id ?? ""}`;
-                        if (authUser?.id) {
-                          const stored = localStorage.getItem(schoolStorageKey);
-                          const current = stored ? JSON.parse(stored) as string[] : [];
-                          const next = Array.from(new Set([...current, paper.id]));
-                          localStorage.setItem(schoolStorageKey, JSON.stringify(next));
-                        }
-                        const link = document.createElement("a");
-                        if (paper.fileUrl) {
-                          link.href = paper.fileUrl;
-                          link.target = "_blank";
-                          link.rel = "noopener noreferrer";
-                          document.body.appendChild(link);
-                          link.click();
-                          document.body.removeChild(link);
-                        }
-                        return;
-                      }
-                      if (!loggedInAs) {
-                        setPendingPurchasePaper(paper);
-                        setAuthModalMode("login");
-                        setAuthOpen(true);
-                        toast("Connectez-vous ou creez un compte pour finaliser l'achat.");
-                        return;
-                      }
-                      addToCart(paper);
-                    }}
+                    onBuy={handlePaperBuy}
                     isPurchased={effectivePurchasedIds.has(p.id)}
                     isPremium={p.id === premiumPaperId}
                     isSaved={savedIds.has(p.id)}

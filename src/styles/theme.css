@@ -595,3 +595,70 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+
+.storefront {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 84% 4%, rgba(209, 250, 229, 0.48), transparent 24rem),
+    linear-gradient(180deg, #fbfdfc 0%, #f7faf9 100%);
+}
+
+.storefront-header,
+.storefront > main {
+  position: relative;
+  z-index: 1;
+}
+
+.storefront-search {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 0.8rem;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  padding: 0 1.1rem;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08), inset 0 1px 0 white;
+}
+
+.storefront-search:focus-within {
+  border-color: rgba(5, 150, 105, 0.48);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.11), 0 8px 20px rgba(15, 23, 42, 0.08);
+}
+
+.storefront-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #14243d;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.storefront-search input::placeholder {
+  color: #8792a2;
+  opacity: 1;
+}
+
+.storefront-bottom-nav {
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-bottom: 0;
+  border-radius: 28px 28px 0 0;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.09);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+@media (max-width: 380px) {
+  .storefront .level-tile {
+    border-radius: 18px;
+  }
+
+  .storefront-bottom-nav > div {
+    padding-inline: 0.25rem;
+  }
+}
