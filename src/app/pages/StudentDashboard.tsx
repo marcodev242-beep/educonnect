@@ -227,7 +227,7 @@ export function StudentDashboard({
   if (tab === "overview") {
     return (
       <div className="app-shell min-h-screen">
-        <main className="mx-auto max-w-xl space-y-4 px-4 pb-32 pt-5 sm:space-y-5 sm:pt-7">
+        <main className="mx-auto max-w-7xl space-y-4 px-4 pb-32 pt-5 sm:space-y-5 sm:pt-7">
           <h1 className="sr-only">Profil</h1>
           <header className="flex items-center justify-between gap-4">
             <button type="button" onClick={onFeed} aria-label="Retour à l’accueil" className="rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700">
@@ -247,14 +247,14 @@ export function StudentDashboard({
             type="button"
             onClick={() => setActivePanel("settings")}
             aria-label="Afficher les informations du compte"
-            className="flex w-full items-center gap-4 rounded-[28px] border border-emerald-100 bg-gradient-to-br from-white to-emerald-50/80 p-4 text-left shadow-[0_12px_30px_rgba(15,23,42,0.05)] transition hover:border-emerald-200 sm:p-5"
+            className="flex w-full items-center gap-4 rounded-[28px] border border-emerald-100 bg-gradient-to-br from-white to-emerald-50/80 p-4 text-left shadow-[0_12px_30px_rgba(15,23,42,0.05)] transition hover:border-emerald-200 sm:p-5 lg:p-7"
           >
-            <span aria-hidden="true" className="grid h-[82px] w-[82px] shrink-0 place-items-center rounded-full border-4 border-white bg-gradient-to-br from-emerald-100 to-teal-200 text-2xl font-black text-emerald-900 shadow-sm">
+            <span aria-hidden="true" className="grid h-[82px] w-[82px] shrink-0 place-items-center rounded-full border-4 border-white bg-gradient-to-br from-emerald-100 to-teal-200 text-2xl font-black text-emerald-900 shadow-sm lg:h-24 lg:w-24 lg:text-3xl">
               {initials}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-xl font-black leading-tight text-slate-950 sm:text-2xl">{user.name}</span>
-              <span className="mt-1 block truncate text-sm font-semibold text-slate-700">{user.email || "Adresse e-mail non renseignée"}</span>
+              <span className="block truncate text-xl font-black leading-tight text-slate-950 sm:text-2xl lg:text-3xl">{user.name}</span>
+              <span className="mt-1 block truncate text-sm font-semibold text-slate-700 lg:text-base">{user.email || "Adresse e-mail non renseignée"}</span>
               <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-black text-emerald-800">
                 <GraduationCap size={15} className="text-emerald-700" />
                 {user.verified ? "Compte vérifié" : "Utilisateur élève"}
@@ -263,7 +263,8 @@ export function StudentDashboard({
             <ChevronRight size={22} className="shrink-0 text-slate-800" />
           </button>
 
-          <section className="flex items-center justify-between gap-4 rounded-[28px] bg-gradient-to-r from-emerald-500 via-emerald-700 to-emerald-900 p-5 text-white shadow-[0_14px_30px_rgba(4,120,87,0.2)] sm:px-7">
+          <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
+          <section className="flex items-center justify-between gap-4 rounded-[28px] bg-gradient-to-r from-emerald-500 via-emerald-700 to-emerald-900 p-5 text-white shadow-[0_14px_30px_rgba(4,120,87,0.2)] sm:px-7 lg:col-span-4 lg:p-6">
             <div className="flex min-w-0 items-center gap-4">
               <WalletCards size={42} className="shrink-0 text-white" />
               <div className="border-r border-white/50 pr-4 sm:pr-7">
@@ -280,7 +281,7 @@ export function StudentDashboard({
             </button>
           </section>
 
-          <section className="grid grid-cols-3 gap-2 sm:gap-3" aria-label="Résumé du compte">
+          <section className="grid grid-cols-3 gap-2 sm:gap-3 lg:col-span-8" aria-label="Résumé du compte">
             {statCards.map(({ label, value, Icon, tone }) => (
               <div key={label} className="flex min-w-0 items-center gap-2 rounded-[22px] border border-slate-200/80 bg-white p-2.5 shadow-[0_6px_18px_rgba(15,23,42,0.05)] sm:gap-3 sm:p-3.5">
                 <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${tone}`}>
@@ -292,16 +293,16 @@ export function StudentDashboard({
                 </span>
               </div>
             ))}
+            {successfulTestsError && <p role="status" className="col-span-3 text-xs font-semibold text-amber-800">Impossible de charger le nombre de tests réussis pour le moment.</p>}
           </section>
-          {successfulTestsError && <p role="status" className="text-xs font-semibold text-amber-800">Impossible de charger le nombre de tests réussis pour le moment.</p>}
 
-          <nav aria-label="Rubriques du profil" className="overflow-hidden rounded-[28px] border border-slate-200 bg-white px-5 shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
+          <nav aria-label="Rubriques du profil" className="overflow-hidden rounded-[28px] border border-slate-200 bg-white px-5 shadow-[0_8px_24px_rgba(15,23,42,0.04)] lg:col-span-8 lg:grid lg:grid-cols-2 lg:gap-3 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:px-0 lg:shadow-none">
             {menuItems.map(({ label, Icon, color, action }, index) => (
               <button
                 key={label}
                 type="button"
                 onClick={action}
-                className={`flex min-h-[58px] w-full items-center gap-4 text-left transition hover:bg-emerald-50/60 ${index < menuItems.length - 1 ? "border-b border-slate-200/80" : ""}`}
+                className={`flex min-h-[58px] w-full items-center gap-4 text-left transition hover:bg-emerald-50/60 lg:min-h-[72px] lg:rounded-[22px] lg:border lg:border-slate-200/80 lg:bg-white lg:px-4 lg:py-3 lg:shadow-[0_8px_24px_rgba(15,23,42,0.04)] lg:hover:border-emerald-200 ${index < menuItems.length - 1 ? "border-b border-slate-200/80 lg:border-b-slate-200/80" : ""}`}
               >
                 <Icon size={24} className={`shrink-0 ${color}`} fill={Icon === Heart ? "currentColor" : "none"} />
                 <span className="min-w-0 flex-1 text-[15px] font-bold text-slate-900 sm:text-base">{label}</span>
@@ -310,7 +311,7 @@ export function StudentDashboard({
             ))}
           </nav>
 
-          <section className="flex items-center gap-4 rounded-[26px] border border-emerald-100 bg-gradient-to-r from-emerald-50 to-white p-4 sm:px-5">
+          <section className="flex items-center gap-4 rounded-[26px] border border-emerald-100 bg-gradient-to-r from-emerald-50 to-white p-4 sm:px-5 lg:col-span-4 lg:flex-col lg:items-start lg:justify-center lg:p-6">
             <ShieldCheck size={38} className="shrink-0 text-emerald-700" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-black text-slate-900">Compte sécurisé</p>
@@ -324,6 +325,7 @@ export function StudentDashboard({
               <LogOut size={15} /> Se déconnecter
             </button>
           </section>
+          </div>
         </main>
 
         {activePanel && (
