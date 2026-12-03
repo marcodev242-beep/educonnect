@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Bell, BookOpen, Calculator, Compass, Dna, Download, Flame,
   FlaskConical, GraduationCap, Heart, Home, Landmark, Search, ShieldCheck,
@@ -44,6 +44,7 @@ const featuredSubjectRules = [
 ];
 
 export function StorefrontHome(props: StorefrontHomeProps) {
+  const [showAllPapers, setShowAllPapers] = useState(false);
   const {
     papers, subjects, search, setSearch, user, cartCount, purchasedIds, savedIds,
     onExplore, onHome, onSelectLevel, onSelectSubject, onMyPurchases, onProfile,
@@ -68,6 +69,11 @@ export function StorefrontHome(props: StorefrontHomeProps) {
       colors: ["bg-blue-50 text-blue-600", "bg-indigo-50 text-blue-600", "bg-amber-50 text-amber-500", "bg-emerald-50 text-emerald-600"][index % 4],
     }));
   const categoryItems = [...featuredSubjects, ...fallbackSubjects].slice(0, 4);
+  const openExplorer = () => {
+    setShowAllPapers(true);
+    onExplore();
+    window.setTimeout(() => document.getElementById("all-subjects")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+  };
 
   return (
     <div className="storefront min-h-screen bg-[#f8fbfa] text-slate-900">
@@ -76,7 +82,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
           <button type="button" onClick={onHome} className="shrink-0" aria-label="EduConnect Congo, accueil">
             <img src="/home-brand.png" alt="EduConnect Congo — Réussir ensemble !" className="h-auto w-[180px] sm:w-[220px]" />
           </button>
-          <form onSubmit={event => { event.preventDefault(); onExplore(); }} className="hidden min-w-0 flex-1 md:block">
+          <form onSubmit={event => { event.preventDefault(); openExplorer(); }} className="hidden min-w-0 flex-1 md:block">
             <label className="storefront-search">
               <Search size={21} className="shrink-0 text-emerald-700" />
               <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Rechercher un sujet, une matière..." aria-label="Rechercher un sujet ou une matière" />
@@ -91,7 +97,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
             </button>
           </div>
         </div>
-        <form onSubmit={event => { event.preventDefault(); onExplore(); }} className="mt-4 md:hidden">
+        <form onSubmit={event => { event.preventDefault(); openExplorer(); }} className="mt-4 md:hidden">
           <label className="storefront-search">
             <Search size={22} className="shrink-0 text-emerald-700" />
             <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Rechercher un sujet, une matière..." aria-label="Rechercher un sujet ou une matière" />
@@ -99,7 +105,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
         </form>
         <nav className="hidden items-center gap-7 pt-5 text-sm font-bold text-slate-600 md:flex" aria-label="Navigation principale">
           <button onClick={onHome} className="text-emerald-800">Accueil</button>
-          <button onClick={onExplore} className="hover:text-emerald-800">Explorer</button>
+          <button onClick={openExplorer} className="hover:text-emerald-800">Explorer</button>
           <button onClick={onMyPurchases} className="hover:text-emerald-800">Mes achats</button>
           <button onClick={onCart} className="inline-flex items-center gap-2 hover:text-emerald-800"><ShoppingCart size={17}/> Panier {cartCount > 0 && <span className="rounded-full bg-red-500 px-2 py-0.5 text-[10px] text-white">{cartCount}</span>}</button>
         </nav>
@@ -108,7 +114,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
       <main className="mx-auto max-w-6xl px-3 pb-28 pt-5 sm:px-6 sm:pt-7 md:pb-12">
         <section className="storefront-banner relative mx-auto aspect-[1.98] w-full overflow-hidden rounded-[26px] shadow-[0_14px_28px_rgba(8,71,53,0.16)] sm:rounded-[32px]" aria-label="Prépare tes examens avec les meilleurs sujets">
           <img src="/home-banner.png" alt="Prépare tes examens avec les meilleurs sujets : sujets fiables, accès immédiat et prix abordables." className="absolute inset-0 h-full w-full object-cover" />
-          <button type="button" onClick={onExplore} className="absolute left-[4.5%] top-[78%] h-[17%] w-[42%] rounded-full bg-transparent" aria-label="Explorer maintenant" />
+          <button type="button" onClick={openExplorer} className="absolute left-[4.5%] top-[78%] h-[17%] w-[42%] rounded-full bg-transparent" aria-label="Explorer maintenant" />
         </section>
 
         <section className="mt-4 grid grid-cols-5 gap-2 sm:mt-6 sm:gap-3" aria-label="Explorer par niveau">
@@ -123,7 +129,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
         <section className="mt-6 sm:mt-8" aria-labelledby="popular-heading">
           <div className="mb-3 flex items-center justify-between gap-3 sm:mb-4">
             <h2 id="popular-heading" className="flex items-center gap-2 text-[20px] font-black tracking-tight text-[#14243d] sm:text-2xl"><Flame size={27} className="fill-emerald-500 text-emerald-600" /> Les plus populaires</h2>
-            <button type="button" onClick={onExplore} className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-emerald-700 sm:text-sm">Voir tout <ArrowRight size={17}/></button>
+            <button type="button" onClick={openExplorer} className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-emerald-700 sm:text-sm">Voir tout <ArrowRight size={17}/></button>
           </div>
           {popularPapers.length ? (
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
@@ -165,6 +171,38 @@ export function StorefrontHome(props: StorefrontHomeProps) {
           )}
         </section>
 
+        {showAllPapers && (
+          <section id="all-subjects" className="mt-8 scroll-mt-5" aria-labelledby="all-subjects-heading">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 id="all-subjects-heading" className="text-xl font-black text-[#14243d] sm:text-2xl">Tous les sujets <span className="text-sm font-bold text-slate-500">({papers.filter(paper => paperMatchesSearch(paper, search)).length})</span></h2>
+              <button type="button" onClick={() => { setShowAllPapers(false); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="text-xs font-bold text-emerald-700">Réduire</button>
+            </div>
+            {papers.filter(paper => paperMatchesSearch(paper, search)).length ? (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+                {papers.filter(paper => paperMatchesSearch(paper, search)).map(paper => {
+                  const isFrench = /fran[cç]/i.test(paper.subject);
+                  const purchased = purchasedIds.has(paper.id);
+                  return (
+                    <article key={paper.id} className="overflow-hidden rounded-[22px] border border-slate-100 bg-white shadow-[0_6px_18px_rgba(15,23,42,0.08)]">
+                      <button type="button" onClick={() => onPaperAction(paper, purchased)} className="block aspect-[1.98] w-full overflow-hidden bg-slate-100" aria-label={`Ouvrir ${paper.title}`}>
+                        <img src={isFrench ? "/home-french.png" : "/home-math.png"} alt="" className="h-full w-full object-cover" />
+                      </button>
+                      <div className="p-3">
+                        <h3 className="line-clamp-1 text-sm font-black text-[#14243d]">{paper.title}</h3>
+                        <p className="mt-1 line-clamp-1 text-xs font-semibold text-slate-500">{paper.level} · {paper.subject}</p>
+                        <div className="mt-3 flex items-center justify-between gap-2">
+                          <p className="text-base font-black text-[#14243d]"><span className="text-emerald-600">{paper.price.toLocaleString("fr-FR")}</span> FCFA</p>
+                          <button type="button" onClick={() => onPaperAction(paper, purchased)} className="grid h-9 w-9 place-items-center rounded-full bg-emerald-50 text-emerald-700" aria-label={purchased ? `Télécharger ${paper.title}` : `Acheter ${paper.title}`}><Download size={19} strokeWidth={3} /></button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : <p className="rounded-2xl border border-dashed border-emerald-200 bg-white p-8 text-center text-sm text-slate-500">Aucun sujet ne correspond à cette recherche.</p>}
+          </section>
+        )}
+
         <section className="trust-strip mt-5 flex items-center justify-around gap-2 rounded-[22px] border border-emerald-100 px-3 py-3 sm:mt-7 sm:rounded-3xl sm:px-6 sm:py-4">
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-4"><ShieldCheck size={32} className="shrink-0 fill-emerald-600 text-emerald-600 stroke-white sm:h-10 sm:w-10"/><div className="min-w-0"><h3 className="truncate text-[12px] font-black text-[#14243d] sm:text-base">Paiement sécurisé</h3><p className="truncate text-[10px] text-emerald-900 sm:text-sm">Vos transactions sont protégées</p></div></div>
           <span className="h-10 w-px bg-emerald-200 sm:h-12" />
@@ -174,7 +212,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
         <section className="mt-6 sm:mt-8" aria-labelledby="categories-heading">
           <div className="mb-3 flex items-center justify-between">
             <h2 id="categories-heading" className="flex items-center gap-2 text-[20px] font-black tracking-tight text-[#14243d] sm:text-2xl"><span className="text-amber-400"><Trophy size={26} fill="currentColor" /></span> Nos catégories</h2>
-            <button type="button" onClick={onExplore} className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700 sm:text-sm">Voir plus <ArrowRight size={17}/></button>
+            <button type="button" onClick={openExplorer} className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700 sm:text-sm">Voir plus <ArrowRight size={17}/></button>
           </div>
           <div className="grid grid-cols-4 gap-2 sm:gap-3">
             {categoryItems.map(({ label, id, icon: Icon, colors }) => (
@@ -190,8 +228,8 @@ export function StorefrontHome(props: StorefrontHomeProps) {
 
       <nav className="storefront-bottom-nav fixed inset-x-0 bottom-0 z-40 md:hidden" aria-label="Navigation inférieure">
         <div className="mx-auto grid max-w-[520px] grid-cols-4 px-3 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-2">
-          <button type="button" className="flex flex-col items-center gap-1 text-emerald-700" onClick={onHome} aria-current="page"><Home size={23} fill="currentColor"/><span className="text-[11px] font-extrabold">Accueil</span><span className="h-1 w-14 rounded-full bg-emerald-700"/></button>
-          <button type="button" className="flex flex-col items-center gap-1 text-slate-700" onClick={onExplore}><Compass size={23}/><span className="text-[11px] font-bold">Explorer</span></button>
+          <button type="button" className="flex flex-col items-center gap-1 text-emerald-700" onClick={() => { setShowAllPapers(false); onHome(); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-current="page"><Home size={23} fill="currentColor"/><span className="text-[11px] font-extrabold">Accueil</span><span className="h-1 w-14 rounded-full bg-emerald-700"/></button>
+          <button type="button" className="flex flex-col items-center gap-1 text-slate-700" onClick={openExplorer}><Compass size={23}/><span className="text-[11px] font-bold">Explorer</span></button>
           <button type="button" className="relative flex flex-col items-center gap-1 text-slate-700" onClick={onMyPurchases}><ShoppingCart size={23}/>{cartCount > 0 && <span className="absolute left-[calc(50%+7px)] top-[-2px] grid h-[17px] min-w-[17px] place-items-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white">{cartCount}</span>}<span className="text-[11px] font-bold">Mes achats</span></button>
           <button type="button" className="flex flex-col items-center gap-1 text-slate-700" onClick={onProfile}><UserRound size={23}/><span className="text-[11px] font-bold">Profil</span></button>
         </div>
