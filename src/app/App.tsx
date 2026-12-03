@@ -393,6 +393,28 @@ export default function App() {
     }
   };
 
+  const updateStudentProfile = async (fullName: string) => {
+    if (!authUser || authUser.role !== "student") {
+      throw new Error("Vous devez être connecté en tant qu’élève pour modifier ce profil.");
+    }
+
+    const response = await fetch(apiUrl("/api/student/profile"), {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ studentId: authUser.id, fullName }),
+    });
+
+    if (!response.ok) {
+      const result = await response.json() as { error?: string };
+      throw new Error(result.error || "Impossible de modifier le profil.");
+    }
+
+    const updatedUser = { ...authUser, name: fullName };
+    setAuthUser(updatedUser);
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(updatedUser));
+  };
+
   const navigateToHome = () => {
     setStorefrontSection("home");
     setCartOpen(false);
@@ -903,8 +925,11 @@ export default function App() {
           onLogout={handleLogout}
           onFeed={() => setView("feed")}
           onExamCatalog={() => setView("student-exams")}
+          onChangePassword={() => handleOpenAuth("forgot")}
+          onUpdateProfile={updateStudentProfile}
           user={authUser}
         />
+        {authOpen && <AuthModal initialMode={authModalMode} onClose={handleCloseAuth} onLogin={handleLogin} schools={schools} />}
         {(paymentPaper || paymentPapers) && <PaymentModal userId={authUser?.id || ""} paper={paymentPaper || undefined} papers={paymentPapers || undefined} onClose={() => { setPaymentPaper(null); setPaymentPapers(null); }} onSuccess={handlePurchaseSuccess} />}
         {mobileNavigation}
       </>

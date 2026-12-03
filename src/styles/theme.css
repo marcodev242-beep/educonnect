@@ -390,6 +390,44 @@ iframe {
     position: relative;
   }
 
+  .dark body {
+    background: #0f172a;
+    color: #e2e8f0;
+  }
+
+  .dark .app-shell {
+    background: #0f172a;
+    color: #e2e8f0;
+  }
+
+  .dark .app-shell .app-header {
+    border-color: #334155;
+    background: rgba(30, 41, 59, 0.96);
+  }
+
+  .dark .app-shell [class*="bg-white"] {
+    border-color: #334155 !important;
+    background-color: #1e293b !important;
+  }
+
+  .dark .app-shell [class*="bg-slate-50"],
+  .dark .app-shell [class*="bg-slate-100"] {
+    background-color: #0f172a !important;
+  }
+
+  .dark .app-shell [class*="text-slate-950"],
+  .dark .app-shell [class*="text-slate-900"],
+  .dark .app-shell [class*="text-slate-800"],
+  .dark .app-shell [class*="text-slate-700"] {
+    color: #e2e8f0 !important;
+  }
+
+  .dark .app-shell [class*="text-slate-600"],
+  .dark .app-shell [class*="text-slate-500"],
+  .dark .app-shell [class*="text-slate-400"] {
+    color: #94a3b8 !important;
+  }
+
   .app-header {
     border-bottom: 1px solid rgba(20, 36, 61, 0.08);
     background: rgba(255, 255, 255, 0.94);

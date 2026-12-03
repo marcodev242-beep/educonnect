@@ -24,8 +24,10 @@ import { BrandLogo } from "../components/BrandLogo";
 import { DashboardHeader } from "../components/DashboardHeader";
 import { AuthUser, Paper } from "../types";
 import { apiUrl } from "../../lib/api";
+import { StudentSettingsPage } from "./StudentSettingsPage";
 
 type ProfilePanel = "settings" | "wallet" | "statistics" | "rewards" | "notifications" | "support" | "about";
+type ProfileInfoPanel = Exclude<ProfilePanel, "settings">;
 
 export function StudentDashboard({
   profileNavigationKey,
@@ -39,6 +41,8 @@ export function StudentDashboard({
   cartPapers,
   onRemoveFromCart,
   onCheckoutCart,
+  onChangePassword,
+  onUpdateProfile,
 }: {
   profileNavigationKey: number;
   purchasedPapers: Paper[];
@@ -51,6 +55,8 @@ export function StudentDashboard({
   cartPapers: Paper[];
   onRemoveFromCart: (paperId: string) => void;
   onCheckoutCart: () => void;
+  onChangePassword: () => void;
+  onUpdateProfile: (fullName: string) => Promise<void>;
 }) {
   const [tab, setTab] = useState<"overview" | "purchases" | "cart" | "saved">("overview");
   const [activePanel, setActivePanel] = useState<ProfilePanel | null>(null);
@@ -73,6 +79,7 @@ export function StudentDashboard({
 
   useEffect(() => {
     setTab("overview");
+    setActivePanel(null);
   }, [profileNavigationKey]);
 
   useEffect(() => {
@@ -172,11 +179,7 @@ export function StudentDashboard({
     { label: "À propos", Icon: Info, color: "text-emerald-700", action: () => setActivePanel("about") },
   ];
 
-  const panelContent: Record<ProfilePanel, { title: string; description: string }> = {
-    settings: {
-      title: "Paramètres du compte",
-      description: "Consultez les informations associées à votre compte EduConnect.",
-    },
+  const panelContent: Record<ProfileInfoPanel, { title: string; description: string }> = {
     wallet: {
       title: "Portefeuille",
       description: "Le portefeuille et les recharges ne sont pas encore disponibles. Vous pouvez payer vos sujets au moment de l’achat.",
@@ -208,6 +211,18 @@ export function StudentDashboard({
     { label: "Favoris", value: savedPapers.length, Icon: Heart, tone: "bg-sky-50 text-sky-600" },
     { label: "Tests réussis", value: successfulTests ?? "—", Icon: GraduationCap, tone: "bg-amber-50 text-amber-600" },
   ];
+
+  if (activePanel === "settings") {
+    return (
+      <StudentSettingsPage
+        user={user}
+        onBack={() => setActivePanel(null)}
+        onLogout={onLogout}
+        onChangePassword={onChangePassword}
+        onUpdateProfile={onUpdateProfile}
+      />
+    );
+  }
 
   if (tab === "overview") {
     return (
@@ -329,13 +344,6 @@ export function StudentDashboard({
                   <X size={18} />
                 </button>
               </div>
-              {activePanel === "settings" && (
-                <div className="mt-5 space-y-3 rounded-2xl bg-slate-50 p-4 text-sm">
-                  <p><span className="font-bold text-slate-500">Nom :</span> <span className="font-semibold text-slate-900">{user.name}</span></p>
-                  <p><span className="font-bold text-slate-500">E-mail :</span> <span className="font-semibold text-slate-900">{user.email || "Non renseigné"}</span></p>
-                  {user.phone && <p><span className="font-bold text-slate-500">Téléphone :</span> <span className="font-semibold text-slate-900">{user.phone}</span></p>}
-                </div>
-              )}
               {activePanel === "statistics" && (
                 <div className="mt-5 grid grid-cols-3 gap-2">
                   {statCards.map(item => (

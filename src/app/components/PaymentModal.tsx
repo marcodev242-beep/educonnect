@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { AlertCircle, ArrowLeft, Check, CheckCircle, CreditCard, Download, Phone, RotateCcw, ShieldCheck, Smartphone, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, CheckCircle, Download, Phone, RotateCcw, ShieldCheck, X } from "lucide-react";
 import { PaymentStep, Paper } from "../types";
 import { apiUrl } from "../../lib/api";
 
@@ -138,7 +138,7 @@ export function PaymentModal({
                 <li key={label} className="relative flex flex-col items-center gap-1.5 text-center">
                   {index > 0 && <span aria-hidden="true" className={`absolute right-1/2 top-3 h-0.5 w-full -translate-y-1/2 ${index <= activeStage ? "bg-emerald-600" : "bg-slate-200"}`} />}
                   <span className={`relative z-10 grid h-6 w-6 place-items-center rounded-full text-[10px] font-black ${isComplete || isActive ? "bg-emerald-700 text-white" : "bg-slate-200 text-slate-500"}`}>
-                    {isComplete ? <Check size={14} /> : index + 1}
+                    {isComplete || isActive ? <Check size={14} /> : index + 1}
                   </span>
                   <span className={`text-[10px] font-bold ${isActive || isComplete ? "text-emerald-800" : "text-slate-400"}`}>{label}</span>
                 </li>
@@ -189,12 +189,12 @@ export function PaymentModal({
                   </span>
                 </button>
                 {[
-                  { label: "MTN Mobile Money", logo: "MTN", Icon: Smartphone },
-                  { label: "Carte bancaire", logo: "VISA", Icon: CreditCard },
-                  { label: "Orange Money", logo: "OM", Icon: Smartphone },
-                ].map(({ label, logo, Icon }) => (
+                  { label: "MTN Mobile Money", logo: "MTN", logoStyle: "bg-[#ffcc00] text-slate-950" },
+                  { label: "Carte bancaire", logo: "VISA", logoStyle: "bg-blue-700 text-white" },
+                  { label: "Orange Money", logo: "Orange", logoStyle: "bg-orange-500 text-white" },
+                ].map(({ label, logo, logoStyle }) => (
                   <div key={label} aria-disabled="true" className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 opacity-60">
-                    <span className="grid h-10 w-12 shrink-0 place-items-center rounded-xl bg-slate-100 text-[9px] font-black text-slate-500"><Icon size={16} /><span className="sr-only">{logo}</span></span>
+                    <span className={`grid h-10 w-12 shrink-0 place-items-center rounded-xl text-[9px] font-black ${logoStyle}`}>{logo}</span>
                     <span className="min-w-0 flex-1 text-xs font-bold text-slate-700">{label}</span>
                     <span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-black text-slate-500">Bientôt</span>
                   </div>
