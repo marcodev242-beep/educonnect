@@ -1482,7 +1482,7 @@ export const registerExamRoutes = (deps: ExamRouteDeps): void => {
 /**
  * Finalise un paiement d'examen de façon transactionnelle et idempotente.
  */
-const finalizeExamPayment = async (
+export const finalizeExamPayment = async (
   client: pg.PoolClient,
   payment: any,
   succeeded: boolean,
