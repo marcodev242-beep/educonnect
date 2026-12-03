@@ -5,12 +5,14 @@ import { Paper } from "../types";
 export function PaperCard({
   paper,
   onBuy,
+  onSelect,
   isPurchased,
   compact = true,
   isPremium = false,
 }: {
   paper: Paper;
   onBuy: (paper: Paper) => void;
+  onSelect?: (paper: Paper) => void;
   isPurchased: boolean;
   isSaved?: boolean;
   onSave?: (id: string) => void;
@@ -22,6 +24,10 @@ export function PaperCard({
   const descriptionPreview = paper.description && paper.description.length > 200
     ? `${paper.description.slice(0, 200)}...`
     : paper.description;
+  const openDetails = () => {
+    if (onSelect) onSelect(paper);
+    else setDescriptionOpen(true);
+  };
 
   const handleDocumentAction = (mode: "download" | "print") => {
     if (!paper.fileUrl) return;
@@ -88,11 +94,11 @@ export function PaperCard({
   if (!compact) {
     return (
       <>
-      <article className="paper-card group cursor-pointer" onClick={() => setDescriptionOpen(true)}>
+      <article className="paper-card group cursor-pointer" onClick={openDetails}>
         <div className="flex items-start gap-3 p-4 md:p-5">
           <button
             type="button"
-            onClick={event => { event.stopPropagation(); setDescriptionOpen(true); }}
+            onClick={event => { event.stopPropagation(); openDetails(); }}
             className="relative w-12 h-12 rounded-2xl flex items-center justify-center text-white text-sm font-black flex-shrink-0 overflow-hidden border border-white shadow-md hover:scale-105 transition-transform"
             style={{ backgroundColor: paper.school.color }}
             title={`Voir les détails du sujet de ${paper.teacher.name}`}
@@ -123,7 +129,7 @@ export function PaperCard({
             </button>
           ) : (
             <div className="ml-auto flex items-center gap-2">
-              <button type="button" onClick={event => { event.stopPropagation(); setDescriptionOpen(true); }} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-black text-slate-600 hover:border-green-400 hover:text-green-700">
+              <button type="button" onClick={event => { event.stopPropagation(); openDetails(); }} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-black text-slate-600 hover:border-green-400 hover:text-green-700">
                 <Info size={14} />
               </button>
               <button onClick={event => { event.stopPropagation(); onBuy(paper); }} className="primary-button text-sm font-black px-4 py-2">
@@ -140,7 +146,7 @@ export function PaperCard({
 
   return (
     <>
-    <article className="paper-card-compact group flex flex-col h-full cursor-pointer" onClick={() => setDescriptionOpen(true)}>
+    <article className="paper-card-compact group flex flex-col h-full cursor-pointer" onClick={openDetails}>
       {/* Mini apercu verrouille */}
       <div className="document-preview-compact relative flex-shrink-0">
         <div className="absolute inset-0 p-2 select-none pointer-events-none">
@@ -215,7 +221,7 @@ export function PaperCard({
             <div className="flex flex-shrink-0 items-center gap-1">
               <button
                 type="button"
-                onClick={event => { event.stopPropagation(); setDescriptionOpen(true); }}
+                onClick={event => { event.stopPropagation(); openDetails(); }}
                 title="Voir la description"
                 className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-green-400 hover:text-green-700 transition-colors"
               >

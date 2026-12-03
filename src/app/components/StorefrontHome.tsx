@@ -5,6 +5,7 @@ import {
   ShoppingCart, School, Trophy, UserRound, Headset, ArrowRight,
 } from "lucide-react";
 import type { AuthUser, CatalogSubject, Paper } from "../types";
+import { BrandLogo } from "./BrandLogo";
 import { paperMatchesSearch } from "../../lib/catalog-search";
 
 type StorefrontHomeProps = {
@@ -28,6 +29,7 @@ type StorefrontHomeProps = {
   onNotifications: () => void;
   onCart: () => void;
   onPaperAction: (paper: Paper, purchased: boolean) => void;
+  onSelectPaper: (paper: Paper) => void;
   onToggleSaved: (paperId: string) => void;
 };
 
@@ -52,7 +54,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
     papers, subjects, search, setSearch, user, cartCount, isCartOpen = false, purchasedIds, savedIds,
     activeSection,
     onExplore, onExams, onHome, onSelectLevel, onSelectSubject, onMyPurchases, onProfile,
-    onNotifications, onCart, onPaperAction, onToggleSaved,
+    onNotifications, onCart, onPaperAction, onSelectPaper, onToggleSaved,
   } = props;
   const initials = user?.name.split(/\s+/).filter(Boolean).map(part => part[0]).slice(0, 2).join("").toUpperCase();
   const popularPapers = [...papers]
@@ -100,7 +102,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
       <header className="storefront-header mx-auto max-w-6xl px-4 pt-4 sm:px-6 sm:pt-6">
         <div className="flex items-center gap-2 sm:gap-4">
           <button type="button" onClick={openHome} className="shrink-0" aria-label="EduConnect Congo, accueil">
-            <img src="/home-brand.png" alt="EduConnect Congo — Réussir ensemble !" className="h-auto w-[180px] sm:w-[220px]" />
+            <BrandLogo className="w-[180px] sm:w-[220px]" />
           </button>
           <form onSubmit={event => { event.preventDefault(); openExplorer(); }} className="hidden min-w-0 flex-1 md:block">
             <label className="storefront-search">
@@ -163,7 +165,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
                 return (
                   <article key={paper.id} className="overflow-hidden rounded-[24px] border border-slate-100 bg-white shadow-[0_6px_18px_rgba(15,23,42,0.08)] sm:rounded-[28px]">
                     <div className="relative">
-                      <button type="button" onClick={() => onPaperAction(paper, purchased)} className="relative block aspect-[1.98] w-full overflow-hidden bg-slate-100" aria-label={`Ouvrir ${paper.title}`}>
+                      <button type="button" onClick={() => onSelectPaper(paper)} className="relative block aspect-[1.98] w-full overflow-hidden bg-slate-100" aria-label={`Voir le détail de ${paper.title}`}>
                         <img src={image} alt="" className="h-full w-full object-cover" />
                         <span className="sr-only">{index === 0 ? "Populaire" : "Nouveau"}</span>
                       </button>
@@ -173,7 +175,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
                     </div>
                     <div className="flex min-h-[88px] flex-col justify-between p-2.5 sm:min-h-[112px] sm:p-4">
                       <div>
-                        <h3 className="line-clamp-1 text-[13px] font-black leading-tight text-[#14243d] sm:text-base">{paper.title}</h3>
+                        <button type="button" onClick={() => onSelectPaper(paper)} className="line-clamp-1 text-left text-[13px] font-black leading-tight text-[#14243d] hover:text-emerald-800 sm:text-base">{paper.title}</button>
                         <p className="mt-1 line-clamp-1 text-[11px] font-semibold text-slate-500 sm:text-sm">{paper.level} <span className="mx-1">•</span> {paper.subject}</p>
                       </div>
                       <div className="mt-2 flex items-center justify-between gap-2">
@@ -239,7 +241,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
                   return (
                     <article key={paper.id} className="overflow-hidden rounded-[22px] border border-slate-100 bg-white shadow-[0_6px_18px_rgba(15,23,42,0.08)]">
                       <div className="relative">
-                        <button type="button" onClick={() => onPaperAction(paper, purchased)} className="block aspect-[1.98] w-full overflow-hidden bg-slate-100" aria-label={`Ouvrir ${paper.title}`}>
+                        <button type="button" onClick={() => onSelectPaper(paper)} className="block aspect-[1.98] w-full overflow-hidden bg-slate-100" aria-label={`Voir le détail de ${paper.title}`}>
                           <img src={isFrench ? "/home-french.png" : "/home-math.png"} alt="" className="h-full w-full object-cover" />
                         </button>
                         <button type="button" onClick={() => onToggleSaved(paper.id)} className={`absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-white/90 ${savedIds.has(paper.id) ? "text-pink-600" : "text-slate-500"}`} aria-label={savedIds.has(paper.id) ? "Retirer des favoris" : "Ajouter aux favoris"}>
@@ -247,7 +249,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
                         </button>
                       </div>
                       <div className="p-3">
-                        <h2 className="line-clamp-1 text-sm font-black text-[#14243d]">{paper.title}</h2>
+                        <button type="button" onClick={() => onSelectPaper(paper)} className="line-clamp-1 text-left text-sm font-black text-[#14243d] hover:text-emerald-800">{paper.title}</button>
                         <p className="mt-1 line-clamp-1 text-xs font-semibold text-slate-500">{paper.level} · {paper.subject}</p>
                         <div className="mt-3 flex items-center justify-between gap-2">
                           <p className="text-sm font-black text-emerald-700">{paper.price.toLocaleString("fr-FR")} FCFA</p>

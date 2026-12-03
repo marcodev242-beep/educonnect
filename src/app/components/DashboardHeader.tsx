@@ -2,6 +2,7 @@
 import React from "react";
 import { Bell, Home, LogOut, BookOpen } from "lucide-react";
 import { UserRole } from "../types";
+import { BrandLogo } from "./BrandLogo";
 import { InstallAppButton } from "./InstallAppButton";
 
 const badgeColors: Record<UserRole, string> = {
@@ -49,18 +50,8 @@ export function DashboardHeader({
     <header className="app-header sticky top-0 z-30">
       <div className="mx-auto flex min-h-14 max-w-6xl items-center gap-2 px-3 py-2 sm:gap-4 sm:px-4">
 
-        <div className="flex shrink-0 items-center gap-2">
-          <div className="brand-mark h-10 w-10 overflow-hidden sm:h-11 sm:w-11">
-            <img
-              src="/logo.png"
-              alt="EduConnect Congo"
-              className="w-full h-full object-cover"
-            />
-          </div>
-
-          <span className="font-black text-slate-900 text-sm hidden sm:block">
-            EduConnect Congo
-          </span>
+        <div className="flex shrink-0 items-center">
+          <BrandLogo className="w-[132px] sm:w-[190px]" />
         </div>
 
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1 sm:gap-2 md:gap-3">

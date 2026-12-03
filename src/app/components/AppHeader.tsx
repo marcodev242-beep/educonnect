@@ -1,6 +1,7 @@
 import React from "react";
 import { LogIn, Search, ShoppingCart, UserPlus, BookOpen } from "lucide-react";
 import { AuthMode, AuthUser, UserRole, View } from "../types";
+import { BrandLogo } from "./BrandLogo";
 import { InstallAppButton } from "./InstallAppButton";
 
 const roleLabels: Record<UserRole, string> = {
@@ -63,14 +64,9 @@ export function AppHeader({
           type="button"
           onClick={() => setView("home")}
           className="flex items-center gap-2 min-w-0 hover:opacity-85 transition-opacity"
+          aria-label="EduConnect Congo, accueil"
         >
-          <div className="brand-mark w-10 h-10 sm:w-12 sm:h-12 overflow-hidden flex-shrink-0">
-            <img src="/logo.png" alt="EduConnect Congo" className="w-full h-full object-cover" />
-          </div>
-          <div className="hidden sm:block text-left min-w-0">
-            <p className="font-black text-slate-950 text-base leading-tight truncate">EduConnect Congo</p>
-            <p className="text-[11px] text-slate-500 font-bold">Sujets scolaires publies</p>
-          </div>
+          <BrandLogo className="w-[132px] sm:w-[190px]" />
         </button>
 
         <div className="flex-1 max-w-xl mx-auto min-w-0">

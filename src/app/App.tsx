@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { TrendingUp, Award, Download, BookOpenCheck, Building2, UserRoundCheck, ChevronLeft, ChevronRight, ShoppingCart, Trash2, X, CheckCircle, Home, Compass, UserRound } from "lucide-react";
+import { TrendingUp, Download, BookOpenCheck, Building2, UserRoundCheck, ChevronLeft, ChevronRight, ShoppingCart, Trash2, X, CheckCircle, Home, Compass, UserRound } from "lucide-react";
 import { AppHeader } from "./components/AppHeader";
+import { BrandLogo } from "./components/BrandLogo";
 import { Toaster } from "./components/ui/sonner";
 import { toast } from "sonner";
 import { HeroPanel } from "./components/HeroPanel";
@@ -21,6 +22,7 @@ import { ExamCatalogPage } from "./pages/ExamCatalogPage";
 import { ExamDetailPage } from "./pages/ExamDetailPage";
 import { StudentExamsPage } from "./pages/StudentExamsPage";
 import { StudentExamSessionPage } from "./pages/StudentExamSessionPage";
+import { PaperDetailPage } from "./pages/PaperDetailPage";
 import { TeacherExamsPage } from "./pages/TeacherExamsPage";
 import { AuthMode, AuthUser, CatalogData, Paper, UserRole, ViewAll as View, CatalogClass, CatalogSubject, CatalogStats, PurchaseHistoryItem } from "./types";
 
@@ -103,6 +105,7 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [catalogPage, setCatalogPage] = useState(1);
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
+  const [selectedPaper, setSelectedPaper] = useState<Paper | null>(null);
   const [shouldRedirectTeacherAfterLogin, setShouldRedirectTeacherAfterLogin] = useState(false);
   const [shouldRedirectStudentToExams, setShouldRedirectStudentToExams] = useState(false);
   const [shouldOpenCartAfterLogin, setShouldOpenCartAfterLogin] = useState(false);
@@ -388,6 +391,11 @@ export default function App() {
     setView("feed");
   };
 
+  const openPaperDetail = (paper: Paper) => {
+    setSelectedPaper(paper);
+    setView("paper-detail");
+  };
+
   const navigateToCart = () => {
     if (!authUser) {
       setShouldOpenCartAfterLogin(true);
@@ -540,11 +548,13 @@ export default function App() {
     ? "cart"
     : view === "home"
       ? "home"
-      : view === "feed"
+      : view === "paper-detail"
         ? storefrontSection
-        : ["student", "teacher", "school", "admin", "admin-niveaux", "admin-matieres", "admin-niveau-matieres"].includes(view)
-          ? "profile"
-          : null;
+        : view === "feed"
+          ? storefrontSection
+          : ["student", "teacher", "school", "admin", "admin-niveaux", "admin-matieres", "admin-niveau-matieres"].includes(view)
+            ? "profile"
+            : null;
   const mobileNavigation = (
     <MobileBottomNavigation
       activeItem={activeMobileNavigation}
@@ -556,6 +566,30 @@ export default function App() {
     />
   );
 
+  if (view === "paper-detail" && selectedPaper) {
+    return (
+      <>
+        <Toaster />
+        <PaperDetailPage
+          paper={selectedPaper}
+          isPurchased={effectivePurchasedIds.has(selectedPaper.id)}
+          isSaved={savedIds.has(selectedPaper.id)}
+          onBack={() => window.history.back()}
+          onPaperAction={(paper, purchased) => purchased ? downloadPaper(paper) : handlePaperBuy(paper)}
+          onToggleSaved={paperId => setSavedIds(current => {
+            const next = new Set(current);
+            if (next.has(paperId)) next.delete(paperId);
+            else next.add(paperId);
+            return next;
+          })}
+        />
+        {authOpen && <AuthModal initialMode={authModalMode} onClose={() => { setAuthOpen(false); setShouldRedirectStudentToExams(false); setShouldOpenCartAfterLogin(false); }} onLogin={handleLogin} schools={schools} />}
+        {(paymentPaper || paymentPapers) && authUser && <PaymentModal userId={authUser.id} paper={paymentPaper || undefined} papers={paymentPapers || undefined} onClose={() => { setPaymentPaper(null); setPaymentPapers(null); }} onSuccess={handlePurchaseSuccess} />}
+        {mobileNavigation}
+      </>
+    );
+  }
+
   if (view === "home") {
     return (
       <>
@@ -564,9 +598,7 @@ export default function App() {
         <main className="relative mx-auto max-w-7xl px-4 py-8 pb-28 sm:py-10 lg:py-16">
           <section className="grid items-center gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-10">
             <div className="space-y-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-900/10 bg-white/90 px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-emerald-950 shadow-sm backdrop-blur animate-[fadeIn_0.8s_ease-out]">
-                <Award size={14} className="text-amber-600" /> EduConnect Congo
-              </div>
+              <BrandLogo className="w-[165px] rounded bg-white/90 shadow-sm animate-[fadeIn_0.8s_ease-out] sm:w-[195px]" />
 
               <div className="space-y-4">
                 <div className="grid grid-cols-[minmax(6.5rem,0.8fr)_minmax(0,2fr)] items-center gap-3 sm:grid-cols-[minmax(9rem,0.9fr)_minmax(0,2fr)] sm:gap-4">
@@ -725,11 +757,7 @@ export default function App() {
           <footer className="mt-14 border-t border-emerald-200/70 py-7 sm:mt-20 sm:py-8">
             <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
-                <img src="/logo.png" alt="" className="h-11 w-11 rounded-xl object-cover" />
-                <div>
-                  <p className="font-black text-slate-900">EduConnect Congo</p>
-                  <p className="mt-0.5 text-sm text-slate-500">Les bons sujets pour mieux se préparer.</p>
-                </div>
+                <BrandLogo className="w-[165px]" />
               </div>
               <nav aria-label="Liens de pied de page" className="flex flex-wrap gap-x-6 gap-y-3 text-sm font-bold text-slate-600">
                 <button type="button" onClick={handleEnterApp} className="transition-colors hover:text-green-700">
@@ -795,6 +823,7 @@ export default function App() {
           }}
           onCart={navigateToCart}
           onPaperAction={(paper, purchased) => purchased ? downloadPaper(paper) : handlePaperBuy(paper)}
+          onSelectPaper={openPaperDetail}
           onToggleSaved={paperId => setSavedIds(current => {
             const next = new Set(current);
             if (next.has(paperId)) next.delete(paperId); else next.add(paperId);
@@ -1025,6 +1054,7 @@ export default function App() {
                     key={p.id}
                     paper={p}
                     onBuy={handlePaperBuy}
+                    onSelect={openPaperDetail}
                     isPurchased={effectivePurchasedIds.has(p.id)}
                     isPremium={p.id === premiumPaperId}
                     isSaved={savedIds.has(p.id)}

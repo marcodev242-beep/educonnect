@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { X, ArrowRight, Lock, Phone, User, Building2, Shield, BookOpen, GraduationCap, Mail, Eye, EyeOff } from "lucide-react";
 import { AuthMode, AuthRole, AuthUser, CatalogSchool } from "../types";
+import { BrandLogo } from "./BrandLogo";
 import { FormField } from "./FormField";
 import { apiUrl } from "../../lib/api";
 
@@ -284,10 +285,7 @@ export function AuthModal({
             <X size={16} className="text-white" />
           </button>
           <div className="flex items-center gap-2.5 mb-5">
-            <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center">
-              <BookOpen size={15} className="text-emerald-800" />
-            </div>
-            <span className="font-black text-lg text-white">EduConnect Congo</span>
+            <BrandLogo className="w-[172px] rounded bg-white px-1.5 py-0.5" />
           </div>
           <div className="flex gap-1 bg-white/20 rounded-xl p-1">
             {(["login", "register"] as AuthMode[]).map(m => (
