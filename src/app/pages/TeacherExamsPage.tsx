@@ -200,7 +200,7 @@ export function TeacherExamsPage({ onLogout, onFeed, onTeacherSubjects, onTeache
       <div className="max-w-6xl mx-auto px-4 pt-6 pb-12">
         <DashboardHeader role="teacher" name={user.name} onLogout={onLogout} onFeed={onFeed} onTeacherSubjects={onTeacherSubjects} onTeacherExams={onTeacherExams} />
 
-        <section className="relative mb-7 overflow-hidden rounded-[28px] bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-6 text-white shadow-xl shadow-slate-900/15 sm:p-8">
+        <section className="relative mb-7 overflow-hidden rounded-[28px] bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 p-6 text-white shadow-xl shadow-emerald-950/15 sm:p-8">
           <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full border-[36px] border-emerald-400/10" />
           <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl"><span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-[.16em] text-emerald-100"><GraduationCap size={14}/> Espace enseignant</span><h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Pilotez vos examens en ligne.</h1><p className="mt-2 text-sm leading-6 text-slate-300">Publiez les sujets, suivez les inscriptions et corrigez les copies depuis votre espace.</p></div>

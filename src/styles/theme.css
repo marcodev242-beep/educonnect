@@ -438,20 +438,21 @@ iframe {
 
   .surface-card {
     border: 1px solid rgba(29, 45, 38, 0.1);
-    border-radius: 0.65rem;
+    border-radius: 1.5rem;
     background: rgba(255, 255, 255, 0.96);
-    box-shadow: 0 8px 24px rgba(29, 45, 38, 0.06);
+    box-shadow: 0 12px 30px rgba(29, 45, 38, 0.06);
   }
 
   .surface-card-muted {
     border: 1px solid rgba(29, 45, 38, 0.08);
-    border-radius: 0.65rem;
+    border-radius: 1.25rem;
     background: rgba(246, 247, 242, 0.96);
   }
 
   .hero-panel {
     color: var(--foreground);
     margin: 0 auto;
+    border-radius: 1.75rem;
     background:
       linear-gradient(110deg, rgba(255, 255, 255, 0.97), rgba(246, 247, 239, 0.93));
     border-bottom: 1px solid rgba(29, 45, 38, 0.1);
@@ -476,7 +477,7 @@ iframe {
   }
 
   .primary-button {
-    border-radius: 0.55rem;
+    border-radius: 999px;
     background: #145943;
     color: #ffffff;
     box-shadow: 0 8px 20px rgba(20, 89, 67, 0.2);
@@ -491,7 +492,7 @@ iframe {
 
   .secondary-button {
     border: 1px solid rgba(29, 45, 38, 0.12);
-    border-radius: 0.55rem;
+    border-radius: 999px;
     background: rgba(255, 255, 255, 0.92);
     color: #0f172a;
     box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
@@ -512,7 +513,7 @@ iframe {
 
   .hero-stat {
     border: 1px solid rgba(15, 23, 42, 0.06);
-    border-radius: 0.55rem;
+    border-radius: 1.25rem;
     background: rgba(255, 255, 255, 0.76);
     padding: 0.9rem;
     box-shadow: 0 8px 24px rgba(29, 45, 38, 0.06);
@@ -520,7 +521,7 @@ iframe {
 
   .hero-visual {
     border: 1px solid rgba(29, 45, 38, 0.1);
-    border-radius: 0.65rem;
+    border-radius: 1.5rem;
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(246, 247, 242, 0.94));
     padding: 1.25rem;
     box-shadow: 0 12px 30px rgba(29, 45, 38, 0.1);
@@ -530,7 +531,7 @@ iframe {
     position: relative;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.22);
-    border-radius: 0.7rem;
+    border-radius: 1.75rem;
     background: linear-gradient(112deg, #123f32 0%, #1b5944 72%, #355943 130%);
     box-shadow: 0 14px 32px rgba(20, 64, 48, 0.16);
   }
@@ -544,14 +545,14 @@ iframe {
   .auth-dialog,
   .payment-dialog {
     border: 1px solid rgba(29, 45, 38, 0.1);
-    border-radius: 0.75rem;
+    border-radius: 1.5rem;
     background: #fff;
     box-shadow: 0 24px 70px rgba(20, 45, 35, 0.2);
   }
 
   .paper-card {
     border: 1px solid rgba(29, 45, 38, 0.1);
-    border-radius: 0.65rem;
+    border-radius: 1.5rem;
     background: rgba(255, 255, 255, 0.96);
     box-shadow: 0 8px 24px rgba(29, 45, 38, 0.06);
     overflow: hidden;
@@ -569,13 +570,13 @@ iframe {
     height: 10rem;
     overflow: hidden;
     border: 1px solid rgba(29, 45, 38, 0.08);
-    border-radius: 0.55rem;
+    border-radius: 1rem;
     background: linear-gradient(180deg, #fffefa, #f0f1eb);
   }
 
   .paper-card-compact {
     border: 1px solid rgba(29, 45, 38, 0.1);
-    border-radius: 0.55rem;
+    border-radius: 1.25rem;
     background: rgba(255, 255, 255, 0.96);
     box-shadow: 0 6px 18px rgba(29, 45, 38, 0.05);
     overflow: hidden;
@@ -630,10 +631,42 @@ iframe {
 .app-shell [class*="rounded-[2rem]"][class*="bg-white/9"],
 .app-shell [class*="rounded-[28px]"][class*="bg-white/9"] {
   border-color: rgba(29, 45, 38, 0.1) !important;
-  border-radius: 0.65rem !important;
-  box-shadow: 0 8px 24px rgba(29, 45, 38, 0.06) !important;
+  border-radius: 1.5rem !important;
+  box-shadow: 0 12px 30px rgba(29, 45, 38, 0.06) !important;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+.app-shell table {
+  border-collapse: separate;
+  border-spacing: 0;
+  color: #1e293b;
+}
+
+.app-shell table thead {
+  background: #f7faf8;
+}
+
+.app-shell table th {
+  padding: 0.85rem 1rem;
+  color: #64748b;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.app-shell table td {
+  padding: 0.85rem 1rem;
+  vertical-align: middle;
+}
+
+.app-shell table tbody tr {
+  transition: background-color 140ms ease;
+}
+
+.app-shell table tbody tr:hover {
+  background: #f8fbf9;
 }
 
 .storefront {

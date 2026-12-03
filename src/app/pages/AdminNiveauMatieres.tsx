@@ -72,26 +72,30 @@ export default function AdminNiveauMatieres({ onBack }: { onBack: () => void; se
 
   return (
     <div className="app-shell min-h-screen">
-      <div className="max-w-4xl mx-auto px-4 pt-6 pb-12">
+      <div className="max-w-5xl mx-auto px-4 pt-6 pb-12">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-black">Matières du niveau</h1>
+          <div>
+            <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700">Administration</p>
+            <h1 className="mt-1 text-2xl font-black text-slate-900">Matières du niveau</h1>
+            <p className="mt-1 text-sm text-slate-500">Sélectionnez les matières disponibles pour cette classe.</p>
+          </div>
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => { localStorage.removeItem('educonnect-admin-current-niveau'); onBack(); }} className="px-3 py-2 rounded-xl border">Retour</button>
-            <button onClick={handleSave} className="px-3 py-2 rounded-xl bg-green-600 text-white">Enregistrer</button>
+            <button onClick={() => { localStorage.removeItem('educonnect-admin-current-niveau'); onBack(); }} className="rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:border-emerald-200 hover:text-emerald-800">Retour</button>
+            <button onClick={handleSave} className="rounded-full bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800">Enregistrer</button>
           </div>
         </div>
 
         {!niveauId ? (
           <div className="surface-card p-4">Aucun niveau sélectionné.</div>
         ) : (
-          <div className="surface-card p-4">
+          <div className="surface-card p-4 sm:p-5">
             <p className="text-sm mb-3">Niveau: <strong>{niveauId}</strong></p>
             {loading ? <p>Chargement...</p> : (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <input placeholder="Rechercher une matière..." value={filter} onChange={e => setFilter(e.target.value)} className="min-w-0 flex-1 border rounded px-3 py-2" />
-                  <button onClick={selectAll} className="px-3 py-2 rounded border">Tout</button>
-                  <button onClick={deselectAll} className="px-3 py-2 rounded border">Aucun</button>
+                  <button onClick={selectAll} className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 hover:border-emerald-200 hover:text-emerald-800">Tout sélectionner</button>
+                  <button onClick={deselectAll} className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 hover:border-emerald-200 hover:text-emerald-800">Tout désélectionner</button>
                 </div>
 
                 <div className="grid gap-2">
@@ -107,7 +111,7 @@ export default function AdminNiveauMatieres({ onBack }: { onBack: () => void; se
                   <p className="text-sm font-semibold mb-2">Créer une nouvelle matière</p>
                   <div className="flex flex-wrap gap-2">
                     <input placeholder="Nom de la matière" value={newMatiereName} onChange={e => setNewMatiereName(e.target.value)} className="min-w-0 flex-1 border rounded px-3 py-2" />
-                    <button onClick={handleCreateMatiere} className="px-3 py-2 rounded bg-green-600 text-white">Créer</button>
+                    <button onClick={handleCreateMatiere} className="rounded-full bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">Créer</button>
                   </div>
                 </div>
               </div>

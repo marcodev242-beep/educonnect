@@ -60,16 +60,20 @@ export default function AdminNiveaux({ onBack, setView }: { onBack: () => void; 
 
   return (
     <div className="app-shell min-h-screen">
-      <div className="max-w-4xl mx-auto px-4 pt-6 pb-12">
+      <div className="max-w-5xl mx-auto px-4 pt-6 pb-12">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-black">Niveaux</h1>
+          <div>
+            <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700">Administration</p>
+            <h1 className="mt-1 text-2xl font-black text-slate-900">Niveaux scolaires</h1>
+            <p className="mt-1 text-sm text-slate-500">Configurez les niveaux et les matières proposées à chaque classe.</p>
+          </div>
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => onBack()} className="px-3 py-2 rounded-xl border">Retour</button>
-            <button onClick={handleCreate} className="px-3 py-2 rounded-xl bg-green-600 text-white">+ Ajouter un niveau</button>
+            <button onClick={() => onBack()} className="rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:border-emerald-200 hover:text-emerald-800">Retour</button>
+            <button onClick={handleCreate} className="rounded-full bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800">+ Ajouter un niveau</button>
           </div>
         </div>
 
-        <div className="surface-card p-4">
+        <div className="surface-card overflow-hidden p-4 sm:p-5">
           {loading ? <p>Chargement...</p> : (
             <>
               {niveaux.length === 0 ? (
