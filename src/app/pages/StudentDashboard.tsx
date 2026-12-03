@@ -5,6 +5,7 @@ import { AuthUser, Paper } from "../types";
 import { apiUrl } from "../../lib/api";
 
 export function StudentDashboard({
+  initialTab = "overview",
   purchasedPapers,
   savedPapers,
   onRemoveSaved,
@@ -16,6 +17,7 @@ export function StudentDashboard({
   onRemoveFromCart,
   onCheckoutCart,
 }: {
+  initialTab?: "overview" | "purchases" | "cart" | "saved";
   purchasedPapers: Paper[];
   savedPapers: Paper[];
   onRemoveSaved: (paperId: string) => void;
@@ -27,7 +29,7 @@ export function StudentDashboard({
   onRemoveFromCart: (paperId: string) => void;
   onCheckoutCart: () => void;
 }) {
-  const [tab, setTab] = useState<"overview" | "purchases" | "cart" | "saved">("overview");
+  const [tab, setTab] = useState<"overview" | "purchases" | "cart" | "saved">(initialTab);
   const [viewingPaper, setViewingPaper] = useState<Paper | null>(null);
   const [viewerUrl, setViewerUrl] = useState("");
   const [viewerType, setViewerType] = useState("");
