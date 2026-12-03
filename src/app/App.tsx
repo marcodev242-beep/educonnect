@@ -22,6 +22,8 @@ import { ExamDetailPage } from "./pages/ExamDetailPage";
 import { StudentExamsPage } from "./pages/StudentExamsPage";
 import { StudentExamSessionPage } from "./pages/StudentExamSessionPage";
 import { TeacherExamsPage } from "./pages/TeacherExamsPage";
+import { StudentProfilePage } from "./pages/StudentProfilePage";
+import { TeacherProfilePage } from "./pages/TeacherProfilePage";
 import { AuthMode, AuthUser, CatalogData, Paper, UserRole, ViewAll as View, CatalogClass, CatalogSubject, CatalogStats, PurchaseHistoryItem } from "./types";
 
 const EMPTY_STATS: CatalogStats = { downloads: 0, teachers: 0, schools: 0, users: 0 };
@@ -53,6 +55,8 @@ export default function App() {
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
   const [shouldRedirectTeacherAfterLogin, setShouldRedirectTeacherAfterLogin] = useState(false);
   const [shouldRedirectStudentToExams, setShouldRedirectStudentToExams] = useState(false);
+  const [shouldOpenCartAfterLogin, setShouldOpenCartAfterLogin] = useState(false);
+  const [shouldOpenProfileAfterLogin, setShouldOpenProfileAfterLogin] = useState(false);
   const [catalog, setCatalog] = useState<CatalogData>({
     classes: [],
     subjects: [],
@@ -63,7 +67,7 @@ export default function App() {
   const [catalogError, setCatalogError] = useState("");
   const AUTH_STORAGE_KEY = "educonnect-auth-user";
   const CART_STORAGE_KEY_PREFIX = "educonnect-cart-";
-  const protectedViews: View[] = ["student", "teacher", "school", "admin", "exams-catalog", "exam-detail", "exam-session", "student-exams", "teacher-exams", "create-exam"];
+  const protectedViews: View[] = ["student", "teacher", "school", "admin", "exams-catalog", "exam-detail", "exam-session", "student-exams", "teacher-exams", "create-exam", "student-profile", "teacher-profile"];
   const [schoolSubscriptionActive, setSchoolSubscriptionActive] = useState(false);
   const isHandlingPopState = useRef(false);
   const hasPushedInitialView = useRef(false);
@@ -102,6 +106,12 @@ export default function App() {
       case 'admin': return 'admin';
       default: return 'feed';
     }
+  };
+
+  const getProfileViewForRole = (role: UserRole): View => {
+    if (role === "student") return "student-profile";
+    if (role === "teacher") return "teacher-profile";
+    return getDefaultViewForRole(role);
   };
 
   useEffect(() => {
@@ -224,6 +234,7 @@ export default function App() {
 
   useEffect(() => {
     if (!authUser || authUser.role !== 'teacher') return
+    if (view === "teacher-profile" || view === "teacher-exams" || view === "create-exam") return
     setView('teacher')
   }, [authUser?.id, authUser?.role])
 
@@ -278,6 +289,19 @@ export default function App() {
       return;
     }
 
+    if (shouldOpenCartAfterLogin) {
+      setShouldOpenCartAfterLogin(false);
+      setView("feed");
+      setCartOpen(true);
+      return;
+    }
+
+    if (shouldOpenProfileAfterLogin) {
+      setShouldOpenProfileAfterLogin(false);
+      setView(getProfileViewForRole(user.role));
+      return;
+    }
+
     const map: Record<UserRole, View> = { student: "student", teacher: "teacher", school: "school", admin: "admin" };
     setView(map[user.role]);
   };
@@ -289,6 +313,8 @@ export default function App() {
     setLoggedInAs(null);
     setShouldRedirectTeacherAfterLogin(false);
     setShouldRedirectStudentToExams(false);
+    setShouldOpenCartAfterLogin(false);
+    setShouldOpenProfileAfterLogin(false);
     setView("home");
     setPurchasedIds(new Set());
     setSavedIds(new Set());
@@ -645,6 +671,7 @@ export default function App() {
           setSearch={setSearch}
           user={authUser}
           cartCount={cartPapers.length}
+          isCartOpen={cartOpen}
           purchasedIds={effectivePurchasedIds}
           savedIds={savedIds}
           onHome={() => setView("feed")}
@@ -669,15 +696,23 @@ export default function App() {
             setView(getDefaultViewForRole(authUser.role));
           }}
           onProfile={() => {
-            if (!authUser) { handleOpenAuth("login"); return; }
-            setView(getDefaultViewForRole(authUser.role));
+            if (!authUser) {
+              setShouldOpenProfileAfterLogin(true);
+              handleOpenAuth("login");
+              return;
+            }
+            setView(getProfileViewForRole(authUser.role));
           }}
           onNotifications={() => {
             if (!authUser) { handleOpenAuth("login"); return; }
             toast("Vous n’avez pas de nouvelle notification.");
           }}
           onCart={() => {
-            if (!authUser) { handleOpenAuth("login"); return; }
+            if (!authUser) {
+              setShouldOpenCartAfterLogin(true);
+              handleOpenAuth("login");
+              return;
+            }
             setCartOpen(true);
           }}
           onPaperAction={(paper, purchased) => purchased ? downloadPaper(paper) : handlePaperBuy(paper)}
@@ -688,7 +723,7 @@ export default function App() {
           })}
         />
         {schoolCatalogBlocked && <div className="fixed bottom-24 left-1/2 z-30 w-[min(92vw,36rem)] -translate-x-1/2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center text-sm text-amber-900 shadow-lg md:bottom-5"><strong>Abonnement non valide.</strong> L’accès aux sujets est bloqué tant que l’abonnement de votre école n’est pas actif.</div>}
-        {authOpen && <AuthModal initialMode={authModalMode} onClose={() => { setAuthOpen(false); setShouldRedirectStudentToExams(false); }} onLogin={handleLogin} schools={schools} />}
+        {authOpen && <AuthModal initialMode={authModalMode} onClose={() => { setAuthOpen(false); setShouldRedirectStudentToExams(false); setShouldOpenCartAfterLogin(false); setShouldOpenProfileAfterLogin(false); }} onLogin={handleLogin} schools={schools} />}
         {(paymentPaper || paymentPapers) && authUser && <PaymentModal userId={authUser.id} paper={paymentPaper || undefined} papers={paymentPapers || undefined} onClose={() => { setPaymentPaper(null); setPaymentPapers(null); }} onSuccess={handlePurchaseSuccess} />}
         {cartOpen && authUser && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl"><div className="flex items-center justify-between"><p className="font-black text-slate-900">Mon panier</p><button onClick={() => setCartOpen(false)} className="rounded-full p-2 text-slate-500 hover:bg-slate-100" aria-label="Fermer le panier">×</button></div>{cartPapers.length ? <div className="mt-4 space-y-3">{cartPapers.map(paper => <div key={paper.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"><div className="min-w-0"><p className="truncate text-sm font-bold">{paper.title}</p><p className="text-xs text-slate-500">{paper.subject} · {paper.level}</p></div><button onClick={() => removeFromCart(paper.id)} className="text-xs font-bold text-red-600">Retirer</button></div>)}<button onClick={() => void checkoutCart()} className="w-full rounded-xl bg-emerald-700 py-3 text-sm font-black text-white">Valider le panier · {cartPapers.reduce((sum, paper) => sum + paper.price, 0).toLocaleString("fr-FR")} FCFA</button></div> : <p className="mt-4 text-sm text-slate-500">Votre panier est vide.</p>}</div></div>}
       </>
@@ -716,6 +751,14 @@ export default function App() {
         .catch(() => setSchoolSubscriptionActive(false));
       setView("feed");
     }} user={authUser} onCatalogRefresh={fetchCatalog} />;
+  }
+
+  if (view === "student-profile" && authUser?.role === "student") {
+    return <StudentProfilePage studentId={authUser.id} onBack={() => setView(getDefaultViewForRole(authUser.role))} />;
+  }
+
+  if (view === "teacher-profile" && authUser?.role === "teacher") {
+    return <TeacherProfilePage teacherId={authUser.id} onBack={() => setView(getDefaultViewForRole(authUser.role))} />;
   }
 
   if (view === "admin" && loggedInAs === "admin" && authUser) {

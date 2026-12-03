@@ -14,6 +14,7 @@ type StorefrontHomeProps = {
   setSearch: (value: string) => void;
   user: AuthUser | null;
   cartCount: number;
+  isCartOpen?: boolean;
   purchasedIds: Set<string>;
   savedIds: Set<string>;
   onExplore: () => void;
@@ -45,9 +46,10 @@ const featuredSubjectRules = [
 ];
 
 export function StorefrontHome(props: StorefrontHomeProps) {
-  const [showAllPapers, setShowAllPapers] = useState(false);
+  const [activeSection, setActiveSection] = useState<"home" | "explore">("home");
+  const [selectedLevel, setSelectedLevel] = useState("");
   const {
-    papers, subjects, search, setSearch, user, cartCount, purchasedIds, savedIds,
+    papers, subjects, search, setSearch, user, cartCount, isCartOpen = false, purchasedIds, savedIds,
     onExplore, onExams, onHome, onSelectLevel, onSelectSubject, onMyPurchases, onProfile,
     onNotifications, onCart, onPaperAction, onToggleSaved,
   } = props;
@@ -71,22 +73,42 @@ export function StorefrontHome(props: StorefrontHomeProps) {
     }));
   const categoryItems = [...featuredSubjects, ...fallbackSubjects].slice(0, 4);
   const openExplorer = () => {
-    setShowAllPapers(true);
+    setActiveSection("explore");
     onExplore();
-    window.setTimeout(() => document.getElementById("all-subjects")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const openHome = () => {
+    setActiveSection("home");
+    setSelectedLevel("");
+    onHome();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const selectLevel = (level: string) => {
+    setActiveSection("explore");
+    setSelectedLevel(level);
+    onSelectLevel(level);
+  };
+  const selectSubject = (subject: string) => {
+    setActiveSection("explore");
+    setSelectedLevel("");
+    onSelectSubject(subject);
+  };
+  const handleSearchChange = (value: string) => {
+    setSelectedLevel("");
+    setSearch(value);
   };
 
   return (
     <div className="storefront min-h-screen bg-[#f8fbfa] text-slate-900">
       <header className="storefront-header mx-auto max-w-6xl px-4 pt-4 sm:px-6 sm:pt-6">
         <div className="flex items-center gap-2 sm:gap-4">
-          <button type="button" onClick={onHome} className="shrink-0" aria-label="EduConnect Congo, accueil">
+          <button type="button" onClick={openHome} className="shrink-0" aria-label="EduConnect Congo, accueil">
             <img src="/home-brand.png" alt="EduConnect Congo — Réussir ensemble !" className="h-auto w-[180px] sm:w-[220px]" />
           </button>
           <form onSubmit={event => { event.preventDefault(); openExplorer(); }} className="hidden min-w-0 flex-1 md:block">
             <label className="storefront-search">
               <Search size={21} className="shrink-0 text-emerald-700" />
-              <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Rechercher un sujet, une matière..." aria-label="Rechercher un sujet ou une matière" />
+              <input value={search} onChange={event => handleSearchChange(event.target.value)} placeholder="Rechercher un sujet, une matière..." aria-label="Rechercher un sujet ou une matière" />
             </label>
           </form>
           <div className="ml-auto flex shrink-0 items-center gap-3 sm:gap-5">
@@ -101,19 +123,21 @@ export function StorefrontHome(props: StorefrontHomeProps) {
         <form onSubmit={event => { event.preventDefault(); openExplorer(); }} className="mt-4 md:hidden">
           <label className="storefront-search">
             <Search size={22} className="shrink-0 text-emerald-700" />
-            <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Rechercher un sujet, une matière..." aria-label="Rechercher un sujet ou une matière" />
+            <input value={search} onChange={event => handleSearchChange(event.target.value)} placeholder="Rechercher un sujet, une matière..." aria-label="Rechercher un sujet ou une matière" />
           </label>
         </form>
         <nav className="hidden items-center gap-7 pt-5 text-sm font-bold text-slate-600 md:flex" aria-label="Navigation principale">
-          <button onClick={onHome} className="text-emerald-800">Accueil</button>
-          <button onClick={openExplorer} className="hover:text-emerald-800">Explorer</button>
+          <button onClick={openHome} className={activeSection === "home" ? "text-emerald-800" : "hover:text-emerald-800"} aria-current={activeSection === "home" ? "page" : undefined}>Accueil</button>
+          <button onClick={openExplorer} className={activeSection === "explore" ? "text-emerald-800" : "hover:text-emerald-800"} aria-current={activeSection === "explore" ? "page" : undefined}>Explorer</button>
           <button onClick={onExams} className="hover:text-emerald-800">Examens en ligne</button>
           <button onClick={onMyPurchases} className="hover:text-emerald-800">Mes achats</button>
-          <button onClick={onCart} className="inline-flex items-center gap-2 hover:text-emerald-800"><ShoppingCart size={17}/> Panier {cartCount > 0 && <span className="rounded-full bg-red-500 px-2 py-0.5 text-[10px] text-white">{cartCount}</span>}</button>
+          <button onClick={onCart} className={`inline-flex items-center gap-2 ${isCartOpen ? "text-emerald-800" : "hover:text-emerald-800"}`} aria-current={isCartOpen ? "page" : undefined}><ShoppingCart size={17}/> Panier {cartCount > 0 && <span className="rounded-full bg-red-500 px-2 py-0.5 text-[10px] text-white">{cartCount}</span>}</button>
         </nav>
       </header>
 
       <main className="mx-auto max-w-6xl px-3 pb-28 pt-5 sm:px-6 sm:pt-7 md:pb-12">
+        {activeSection === "home" ? (
+          <>
         <section className="storefront-banner relative mx-auto aspect-[1.98] w-full overflow-hidden rounded-[26px] shadow-[0_14px_28px_rgba(8,71,53,0.16)] sm:rounded-[32px]" aria-label="Prépare tes examens avec les meilleurs sujets">
           <img src="/home-banner.png" alt="Prépare tes examens avec les meilleurs sujets : sujets fiables, accès immédiat et prix abordables." className="absolute inset-0 h-full w-full object-cover" />
           <button type="button" onClick={openExplorer} className="absolute left-[4.5%] top-[78%] h-[17%] w-[42%] rounded-full bg-transparent" aria-label="Explorer maintenant" />
@@ -121,7 +145,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
 
         <section className="mt-4 grid grid-cols-5 gap-2 sm:mt-6 sm:gap-3" aria-label="Explorer par niveau">
           {levels.map(({ label, icon: Icon, color }) => (
-            <button key={label} type="button" onClick={() => onSelectLevel(label)} className="level-tile flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-[23px] border border-slate-100 bg-white px-1 py-3 shadow-[0_8px_20px_rgba(15,23,42,0.07)] transition hover:-translate-y-0.5 hover:shadow-md sm:gap-2 sm:py-4">
+            <button key={label} type="button" onClick={() => selectLevel(label)} className="level-tile flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-[23px] border border-slate-100 bg-white px-1 py-3 shadow-[0_8px_20px_rgba(15,23,42,0.07)] transition hover:-translate-y-0.5 hover:shadow-md sm:gap-2 sm:py-4">
               <Icon className={color} size={28} strokeWidth={2.6} />
               <span className="truncate text-[11px] font-extrabold text-slate-800 sm:text-sm">{label}</span>
             </button>
@@ -173,38 +197,6 @@ export function StorefrontHome(props: StorefrontHomeProps) {
           )}
         </section>
 
-        {showAllPapers && (
-          <section id="all-subjects" className="mt-8 scroll-mt-5" aria-labelledby="all-subjects-heading">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 id="all-subjects-heading" className="text-xl font-black text-[#14243d] sm:text-2xl">Tous les sujets <span className="text-sm font-bold text-slate-500">({papers.filter(paper => paperMatchesSearch(paper, search)).length})</span></h2>
-              <button type="button" onClick={() => { setShowAllPapers(false); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="text-xs font-bold text-emerald-700">Réduire</button>
-            </div>
-            {papers.filter(paper => paperMatchesSearch(paper, search)).length ? (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-                {papers.filter(paper => paperMatchesSearch(paper, search)).map(paper => {
-                  const isFrench = /fran[cç]/i.test(paper.subject);
-                  const purchased = purchasedIds.has(paper.id);
-                  return (
-                    <article key={paper.id} className="overflow-hidden rounded-[22px] border border-slate-100 bg-white shadow-[0_6px_18px_rgba(15,23,42,0.08)]">
-                      <button type="button" onClick={() => onPaperAction(paper, purchased)} className="block aspect-[1.98] w-full overflow-hidden bg-slate-100" aria-label={`Ouvrir ${paper.title}`}>
-                        <img src={isFrench ? "/home-french.png" : "/home-math.png"} alt="" className="h-full w-full object-cover" />
-                      </button>
-                      <div className="p-3">
-                        <h3 className="line-clamp-1 text-sm font-black text-[#14243d]">{paper.title}</h3>
-                        <p className="mt-1 line-clamp-1 text-xs font-semibold text-slate-500">{paper.level} · {paper.subject}</p>
-                        <div className="mt-3 flex items-center justify-between gap-2">
-                          <p className="text-base font-black text-[#14243d]"><span className="text-emerald-600">{paper.price.toLocaleString("fr-FR")}</span> FCFA</p>
-                          <button type="button" onClick={() => onPaperAction(paper, purchased)} className="grid h-9 w-9 place-items-center rounded-full bg-emerald-50 text-emerald-700" aria-label={purchased ? `Télécharger ${paper.title}` : `Acheter ${paper.title}`}><Download size={19} strokeWidth={3} /></button>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            ) : <p className="rounded-2xl border border-dashed border-emerald-200 bg-white p-8 text-center text-sm text-slate-500">Aucun sujet ne correspond à cette recherche.</p>}
-          </section>
-        )}
-
         <section className="trust-strip mt-5 flex items-center justify-around gap-2 rounded-[22px] border border-emerald-100 px-3 py-3 sm:mt-7 sm:rounded-3xl sm:px-6 sm:py-4">
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-4"><ShieldCheck size={32} className="shrink-0 fill-emerald-600 text-emerald-600 stroke-white sm:h-10 sm:w-10"/><div className="min-w-0"><h3 className="truncate text-[12px] font-black text-[#14243d] sm:text-base">Paiement sécurisé</h3><p className="truncate text-[10px] text-emerald-900 sm:text-sm">Vos transactions sont protégées</p></div></div>
           <span className="h-10 w-px bg-emerald-200 sm:h-12" />
@@ -218,7 +210,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
           </div>
           <div className="grid grid-cols-4 gap-2 sm:gap-3">
             {categoryItems.map(({ label, id, icon: Icon, colors }) => (
-              <button key={id} type="button" onClick={() => onSelectSubject(label)} className={`flex min-w-0 flex-col items-center gap-2 rounded-[22px] px-1 py-3 ${colors} transition hover:-translate-y-0.5 sm:rounded-[26px] sm:py-5`}>
+              <button key={id} type="button" onClick={() => selectSubject(label)} className={`flex min-w-0 flex-col items-center gap-2 rounded-[22px] px-1 py-3 ${colors} transition hover:-translate-y-0.5 sm:rounded-[26px] sm:py-5`}>
                 <Icon size={30} strokeWidth={2.6} />
                 <span className="max-w-full truncate text-[11px] font-extrabold sm:text-sm">{label}</span>
               </button>
@@ -226,13 +218,59 @@ export function StorefrontHome(props: StorefrontHomeProps) {
             {categoryItems.length === 0 && <p className="col-span-4 rounded-2xl bg-white p-4 text-center text-xs text-slate-500">Les matières seront affichées ici.</p>}
           </div>
         </section>
+          </>
+        ) : (
+          <section aria-labelledby="explore-heading">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-black uppercase tracking-widest text-emerald-700">Catalogue</p>
+                <h1 id="explore-heading" className="mt-1 text-2xl font-black text-[#14243d]">Explorer les sujets</h1>
+              </div>
+              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">{papers.length} sujets</span>
+            </div>
+            <div className="mb-5 flex gap-2 overflow-x-auto pb-2" aria-label="Filtrer par niveau">
+              <button type="button" onClick={() => { setSelectedLevel(""); onExplore(); setSearch(""); }} className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold ${selectedLevel ? "bg-white text-slate-600" : "bg-emerald-700 text-white"}`}>Tous</button>
+              {levels.map(({ label }) => (
+                <button key={label} type="button" onClick={() => selectLevel(label)} className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold ${selectedLevel === label ? "bg-emerald-700 text-white" : "bg-white text-slate-600"}`}>{label}</button>
+              ))}
+            </div>
+            {papers.length ? (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+                {papers.map(paper => {
+                  const isFrench = /fran[cç]/i.test(paper.subject);
+                  const purchased = purchasedIds.has(paper.id);
+                  return (
+                    <article key={paper.id} className="overflow-hidden rounded-[22px] border border-slate-100 bg-white shadow-[0_6px_18px_rgba(15,23,42,0.08)]">
+                      <div className="relative">
+                        <button type="button" onClick={() => onPaperAction(paper, purchased)} className="block aspect-[1.98] w-full overflow-hidden bg-slate-100" aria-label={`Ouvrir ${paper.title}`}>
+                          <img src={isFrench ? "/home-french.png" : "/home-math.png"} alt="" className="h-full w-full object-cover" />
+                        </button>
+                        <button type="button" onClick={() => onToggleSaved(paper.id)} className={`absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-white/90 ${savedIds.has(paper.id) ? "text-pink-600" : "text-slate-500"}`} aria-label={savedIds.has(paper.id) ? "Retirer des favoris" : "Ajouter aux favoris"}>
+                          <Heart size={17} fill={savedIds.has(paper.id) ? "currentColor" : "none"} />
+                        </button>
+                      </div>
+                      <div className="p-3">
+                        <h2 className="line-clamp-1 text-sm font-black text-[#14243d]">{paper.title}</h2>
+                        <p className="mt-1 line-clamp-1 text-xs font-semibold text-slate-500">{paper.level} · {paper.subject}</p>
+                        <div className="mt-3 flex items-center justify-between gap-2">
+                          <p className="text-sm font-black text-emerald-700">{paper.price.toLocaleString("fr-FR")} FCFA</p>
+                          <button type="button" onClick={() => onPaperAction(paper, purchased)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-700 text-white" aria-label={purchased ? `Télécharger ${paper.title}` : `Acheter ${paper.title}`}><Download size={18} /></button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : <p className="rounded-2xl border border-dashed border-emerald-200 bg-white p-8 text-center text-sm text-slate-500">Aucun sujet ne correspond à cette recherche.</p>}
+          </section>
+        )}
       </main>
 
       <nav className="storefront-bottom-nav fixed inset-x-0 bottom-0 z-40 md:hidden" aria-label="Navigation inférieure">
         <div className="mx-auto grid max-w-[520px] grid-cols-4 px-3 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-2">
-          <button type="button" className="flex flex-col items-center gap-1 text-emerald-700" onClick={() => { setShowAllPapers(false); onHome(); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-current="page"><Home size={23} fill="currentColor"/><span className="text-[11px] font-extrabold">Accueil</span><span className="h-1 w-14 rounded-full bg-emerald-700"/></button>
-          <button type="button" className="flex flex-col items-center gap-1 text-slate-700" onClick={openExplorer}><Compass size={23}/><span className="text-[11px] font-bold">Explorer</span></button>
-          <button type="button" className="relative flex flex-col items-center gap-1 text-slate-700" onClick={onMyPurchases}><ShoppingCart size={23}/>{cartCount > 0 && <span className="absolute left-[calc(50%+7px)] top-[-2px] grid h-[17px] min-w-[17px] place-items-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white">{cartCount}</span>}<span className="text-[11px] font-bold">Mes achats</span></button>
+          <button type="button" className={`flex flex-col items-center gap-1 ${activeSection === "home" ? "text-emerald-700" : "text-slate-700"}`} onClick={openHome} aria-current={activeSection === "home" ? "page" : undefined}><Home size={23} fill={activeSection === "home" ? "currentColor" : "none"}/><span className={`text-[11px] ${activeSection === "home" ? "font-extrabold" : "font-bold"}`}>Accueil</span>{activeSection === "home" && <span className="h-1 w-14 rounded-full bg-emerald-700"/>}</button>
+          <button type="button" className={`flex flex-col items-center gap-1 ${activeSection === "explore" ? "text-emerald-700" : "text-slate-700"}`} onClick={openExplorer} aria-current={activeSection === "explore" ? "page" : undefined}><Compass size={23}/><span className={`text-[11px] ${activeSection === "explore" ? "font-extrabold" : "font-bold"}`}>Explorer</span>{activeSection === "explore" && <span className="h-1 w-14 rounded-full bg-emerald-700"/>}</button>
+          <button type="button" className={`relative flex flex-col items-center gap-1 ${isCartOpen ? "text-emerald-700" : "text-slate-700"}`} onClick={onCart} aria-current={isCartOpen ? "page" : undefined}><ShoppingCart size={23}/>{cartCount > 0 && <span className="absolute left-[calc(50%+7px)] top-[-2px] grid h-[17px] min-w-[17px] place-items-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white">{cartCount}</span>}<span className="text-[11px] font-bold">Panier</span>{isCartOpen && <span className="h-1 w-14 rounded-full bg-emerald-700"/>}</button>
           <button type="button" className="flex flex-col items-center gap-1 text-slate-700" onClick={onProfile}><UserRound size={23}/><span className="text-[11px] font-bold">Profil</span></button>
         </div>
         <div aria-hidden="true" className="mx-auto mb-2 h-1 w-[136px] rounded-full bg-slate-400/80" />
