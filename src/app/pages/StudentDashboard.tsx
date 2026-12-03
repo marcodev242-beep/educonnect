@@ -1,11 +1,34 @@
 import React, { useEffect, useState } from "react";
-import { Download, Heart, BookOpen, Sparkles, ArrowRight, ShoppingCart, Trash2, Eye, X, ChevronRight, ClipboardList, Mail, Phone, UserRound } from "lucide-react";
+import {
+  ArrowRight,
+  BarChart3,
+  Bell,
+  BookOpen,
+  ChevronRight,
+  Download,
+  Eye,
+  Gift,
+  GraduationCap,
+  Headphones,
+  Heart,
+  Info,
+  LogOut,
+  Settings,
+  ShieldCheck,
+  ShoppingCart,
+  Trash2,
+  WalletCards,
+  X,
+} from "lucide-react";
+import { BrandLogo } from "../components/BrandLogo";
 import { DashboardHeader } from "../components/DashboardHeader";
 import { AuthUser, Paper } from "../types";
 import { apiUrl } from "../../lib/api";
 
+type ProfilePanel = "settings" | "wallet" | "statistics" | "rewards" | "notifications" | "support" | "about";
+
 export function StudentDashboard({
-  initialTab = "overview",
+  profileNavigationKey,
   purchasedPapers,
   savedPapers,
   onRemoveSaved,
@@ -17,7 +40,7 @@ export function StudentDashboard({
   onRemoveFromCart,
   onCheckoutCart,
 }: {
-  initialTab?: "overview" | "purchases" | "cart" | "saved";
+  profileNavigationKey: number;
   purchasedPapers: Paper[];
   savedPapers: Paper[];
   onRemoveSaved: (paperId: string) => void;
@@ -29,12 +52,15 @@ export function StudentDashboard({
   onRemoveFromCart: (paperId: string) => void;
   onCheckoutCart: () => void;
 }) {
-  const [tab, setTab] = useState<"overview" | "purchases" | "cart" | "saved">(initialTab);
+  const [tab, setTab] = useState<"overview" | "purchases" | "cart" | "saved">("overview");
+  const [activePanel, setActivePanel] = useState<ProfilePanel | null>(null);
   const [viewingPaper, setViewingPaper] = useState<Paper | null>(null);
   const [viewerUrl, setViewerUrl] = useState("");
   const [viewerType, setViewerType] = useState("");
   const [viewerLoading, setViewerLoading] = useState(false);
   const [viewerError, setViewerError] = useState("");
+  const [successfulTests, setSuccessfulTests] = useState<number | null>(null);
+  const [successfulTestsError, setSuccessfulTestsError] = useState(false);
   const cartTotal = cartPapers.reduce((sum, paper) => sum + paper.price, 0);
   const downloadPaper = (paper: Paper) => {
     if (!paper.fileUrl) return;
@@ -44,6 +70,37 @@ export function StudentDashboard({
     link.click();
     link.remove();
   };
+
+  useEffect(() => {
+    setTab("overview");
+  }, [profileNavigationKey]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setSuccessfulTests(null);
+    setSuccessfulTestsError(false);
+    fetch(apiUrl("/api/student/exams"), {
+      credentials: "include",
+      signal: controller.signal,
+    })
+      .then(async response => {
+        if (!response.ok) throw new Error("Impossible de charger les résultats d’examens.");
+        return response.json() as Promise<{ exams?: Array<{ note?: number | string | null }> }>;
+      })
+      .then(data => {
+        setSuccessfulTests((data.exams || []).filter(exam =>
+          exam.note !== null && exam.note !== undefined && Number(exam.note) >= 10,
+        ).length);
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) {
+          console.error("Impossible de charger les tests réussis du tableau de bord", error);
+          setSuccessfulTestsError(true);
+        }
+      });
+
+    return () => controller.abort();
+  }, [user.id]);
 
   useEffect(() => {
     if (!viewingPaper?.fileUrl) {
@@ -104,141 +161,217 @@ export function StudentDashboard({
     .slice(0, 2)
     .join("")
     .toUpperCase();
-  const firstName = user.name.trim().split(/\s+/)[0] || user.name;
-  const dashboardActions: Array<{
-    label: string;
-    description: string;
-    count?: number;
-    icon: typeof Download;
-    action: () => void;
-  }> = [
-    {
-      label: "Mes achats",
-      description: "Retrouvez vos sujets et téléchargez-les.",
-      count: purchasedPapers.length,
-      icon: Download,
-      action: () => setTab("purchases"),
-    },
-    {
-      label: "Mon panier",
-      description: "Consultez les sujets avant de payer.",
-      count: cartPapers.length,
-      icon: ShoppingCart,
-      action: () => setTab("cart"),
-    },
-    {
-      label: "Mes favoris",
-      description: "Les sujets que vous souhaitez garder.",
-      count: savedPapers.length,
-      icon: Heart,
-      action: () => setTab("saved"),
-    },
-    {
-      label: "Examens en ligne",
-      description: "Inscriptions et sessions d’examen.",
-      icon: ClipboardList,
-      action: () => onExamCatalog ? onExamCatalog() : onFeed(),
-    },
+  const menuItems = [
+    { label: "Mes achats", Icon: ShoppingCart, color: "text-emerald-700", action: () => setTab("purchases") },
+    { label: "Mes favoris", Icon: Heart, color: "text-rose-500", action: () => setTab("saved") },
+    { label: "Mes téléchargements", Icon: Download, color: "text-emerald-700", action: () => setTab("purchases") },
+    { label: "Mes statistiques", Icon: BarChart3, color: "text-emerald-700", action: () => setActivePanel("statistics") },
+    { label: "Mes récompenses", Icon: Gift, color: "text-emerald-700", action: () => setActivePanel("rewards") },
+    { label: "Notifications", Icon: Bell, color: "text-emerald-700", action: () => setActivePanel("notifications") },
+    { label: "Aide & Support", Icon: Headphones, color: "text-slate-600", action: () => setActivePanel("support") },
+    { label: "À propos", Icon: Info, color: "text-emerald-700", action: () => setActivePanel("about") },
   ];
+
+  const panelContent: Record<ProfilePanel, { title: string; description: string }> = {
+    settings: {
+      title: "Paramètres du compte",
+      description: "Consultez les informations associées à votre compte EduConnect.",
+    },
+    wallet: {
+      title: "Portefeuille",
+      description: "Le portefeuille et les recharges ne sont pas encore disponibles. Vous pouvez payer vos sujets au moment de l’achat.",
+    },
+    statistics: {
+      title: "Mes statistiques",
+      description: `Vous avez ${purchasedPapers.length} achat${purchasedPapers.length === 1 ? "" : "s"}, ${savedPapers.length} favori${savedPapers.length === 1 ? "" : "s"} et ${successfulTests === null ? "—" : successfulTests} test${successfulTests === 1 ? "" : "s"} réussi${successfulTests === 1 ? "" : "s"}.`,
+    },
+    rewards: {
+      title: "Mes récompenses",
+      description: "Aucune récompense n’est disponible pour le moment.",
+    },
+    notifications: {
+      title: "Notifications",
+      description: "Vous n’avez pas de nouvelle notification.",
+    },
+    support: {
+      title: "Aide & Support",
+      description: "Pour obtenir de l’aide, contactez l’équipe EduConnect ou l’administration de votre établissement.",
+    },
+    about: {
+      title: "À propos d’EduConnect",
+      description: "EduConnect Congo rassemble des sujets et des ressources scolaires pour accompagner les élèves et les enseignants.",
+    },
+  };
+
+  const statCards = [
+    { label: "Mes achats", value: purchasedPapers.length, Icon: ShoppingCart, tone: "bg-emerald-50 text-emerald-700" },
+    { label: "Favoris", value: savedPapers.length, Icon: Heart, tone: "bg-sky-50 text-sky-600" },
+    { label: "Tests réussis", value: successfulTests ?? "—", Icon: GraduationCap, tone: "bg-amber-50 text-amber-600" },
+  ];
+
+  if (tab === "overview") {
+    return (
+      <div className="app-shell min-h-screen">
+        <main className="mx-auto max-w-xl space-y-4 px-4 pb-32 pt-5 sm:space-y-5 sm:pt-7">
+          <h1 className="sr-only">Profil</h1>
+          <header className="flex items-center justify-between gap-4">
+            <button type="button" onClick={onFeed} aria-label="Retour à l’accueil" className="rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700">
+              <BrandLogo className="w-[190px] sm:w-[220px]" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePanel("settings")}
+              aria-label="Paramètres du compte"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-slate-900 transition hover:bg-emerald-50 hover:text-emerald-800"
+            >
+              <Settings size={27} />
+            </button>
+          </header>
+
+          <button
+            type="button"
+            onClick={() => setActivePanel("settings")}
+            aria-label="Afficher les informations du compte"
+            className="flex w-full items-center gap-4 rounded-[28px] border border-emerald-100 bg-gradient-to-br from-white to-emerald-50/80 p-4 text-left shadow-[0_12px_30px_rgba(15,23,42,0.05)] transition hover:border-emerald-200 sm:p-5"
+          >
+            <span aria-hidden="true" className="grid h-[82px] w-[82px] shrink-0 place-items-center rounded-full border-4 border-white bg-gradient-to-br from-emerald-100 to-teal-200 text-2xl font-black text-emerald-900 shadow-sm">
+              {initials}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-xl font-black leading-tight text-slate-950 sm:text-2xl">{user.name}</span>
+              <span className="mt-1 block truncate text-sm font-semibold text-slate-700">{user.email || "Adresse e-mail non renseignée"}</span>
+              <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-black text-emerald-800">
+                <GraduationCap size={15} className="text-emerald-700" />
+                {user.verified ? "Compte vérifié" : "Utilisateur élève"}
+              </span>
+            </span>
+            <ChevronRight size={22} className="shrink-0 text-slate-800" />
+          </button>
+
+          <section className="flex items-center justify-between gap-4 rounded-[28px] bg-gradient-to-r from-emerald-500 via-emerald-700 to-emerald-900 p-5 text-white shadow-[0_14px_30px_rgba(4,120,87,0.2)] sm:px-7">
+            <div className="flex min-w-0 items-center gap-4">
+              <WalletCards size={42} className="shrink-0 text-white" />
+              <div className="border-r border-white/50 pr-4 sm:pr-7">
+                <p className="text-sm font-bold text-emerald-50">Mon solde</p>
+                <p className="mt-1 text-2xl font-black leading-none sm:text-3xl">— FCFA</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActivePanel("wallet")}
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-black text-emerald-800 transition hover:bg-emerald-50 sm:px-5"
+            >
+              <WalletCards size={17} /> Recharger
+            </button>
+          </section>
+
+          <section className="grid grid-cols-3 gap-2 sm:gap-3" aria-label="Résumé du compte">
+            {statCards.map(({ label, value, Icon, tone }) => (
+              <div key={label} className="flex min-w-0 items-center gap-2 rounded-[22px] border border-slate-200/80 bg-white p-2.5 shadow-[0_6px_18px_rgba(15,23,42,0.05)] sm:gap-3 sm:p-3.5">
+                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${tone}`}>
+                  <Icon size={20} fill={Icon === Heart ? "currentColor" : "none"} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-xl font-black leading-none text-slate-950 sm:text-2xl">{value}</span>
+                  <span className="mt-1 block truncate text-[10px] font-bold text-slate-600 sm:text-xs">{label}</span>
+                </span>
+              </div>
+            ))}
+          </section>
+          {successfulTestsError && <p role="status" className="text-xs font-semibold text-amber-800">Impossible de charger le nombre de tests réussis pour le moment.</p>}
+
+          <nav aria-label="Rubriques du profil" className="overflow-hidden rounded-[28px] border border-slate-200 bg-white px-5 shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
+            {menuItems.map(({ label, Icon, color, action }, index) => (
+              <button
+                key={label}
+                type="button"
+                onClick={action}
+                className={`flex min-h-[58px] w-full items-center gap-4 text-left transition hover:bg-emerald-50/60 ${index < menuItems.length - 1 ? "border-b border-slate-200/80" : ""}`}
+              >
+                <Icon size={24} className={`shrink-0 ${color}`} fill={Icon === Heart ? "currentColor" : "none"} />
+                <span className="min-w-0 flex-1 text-[15px] font-bold text-slate-900 sm:text-base">{label}</span>
+                <ChevronRight size={21} className="shrink-0 text-slate-500" />
+              </button>
+            ))}
+          </nav>
+
+          <section className="flex items-center gap-4 rounded-[26px] border border-emerald-100 bg-gradient-to-r from-emerald-50 to-white p-4 sm:px-5">
+            <ShieldCheck size={38} className="shrink-0 text-emerald-700" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-black text-slate-900">Compte sécurisé</p>
+              <p className="mt-0.5 text-xs font-semibold text-slate-600">Vos données sont protégées</p>
+            </div>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-700 px-3 py-2 text-[11px] font-black text-emerald-800 transition hover:bg-emerald-700 hover:text-white sm:px-4 sm:text-xs"
+            >
+              <LogOut size={15} /> Se déconnecter
+            </button>
+          </section>
+        </main>
+
+        {activePanel && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" onClick={() => setActivePanel(null)}>
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="student-profile-panel-title"
+              className="w-full max-w-md rounded-[28px] border border-white/70 bg-white p-5 shadow-2xl sm:p-6"
+              onClick={event => event.stopPropagation()}
+            >
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <h2 id="student-profile-panel-title" className="text-lg font-black text-slate-950">{panelContent[activePanel].title}</h2>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">{panelContent[activePanel].description}</p>
+                </div>
+                <button type="button" onClick={() => setActivePanel(null)} aria-label="Fermer" className="rounded-full p-2 text-slate-500 transition hover:bg-slate-100">
+                  <X size={18} />
+                </button>
+              </div>
+              {activePanel === "settings" && (
+                <div className="mt-5 space-y-3 rounded-2xl bg-slate-50 p-4 text-sm">
+                  <p><span className="font-bold text-slate-500">Nom :</span> <span className="font-semibold text-slate-900">{user.name}</span></p>
+                  <p><span className="font-bold text-slate-500">E-mail :</span> <span className="font-semibold text-slate-900">{user.email || "Non renseigné"}</span></p>
+                  {user.phone && <p><span className="font-bold text-slate-500">Téléphone :</span> <span className="font-semibold text-slate-900">{user.phone}</span></p>}
+                </div>
+              )}
+              {activePanel === "statistics" && (
+                <div className="mt-5 grid grid-cols-3 gap-2">
+                  {statCards.map(item => (
+                    <div key={item.label} className="rounded-2xl bg-slate-50 p-3 text-center">
+                      <p className="text-xl font-black text-slate-900">{item.value}</p>
+                      <p className="mt-1 text-[10px] font-bold text-slate-500">{item.label}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="app-shell min-h-screen">
       <DashboardHeader role="student" name={user.name} onLogout={onLogout} onFeed={onFeed} onExamCatalog={onExamCatalog} />
       <div className="max-w-6xl mx-auto px-4 pt-6 pb-12">
-        <section className="dashboard-hero p-5 text-white sm:p-7">
-          <div className="relative">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-              <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full border-2 border-white/30 bg-white/15 text-xl font-black text-white shadow-inner">
-                {initials}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-emerald-100">
-                  <Sparkles size={12} /> Espace élève
-                </p>
-                <h1 className="mt-1 truncate text-2xl font-black sm:text-3xl">Bonjour, {firstName}</h1>
-                <p className="mt-1 text-sm text-emerald-50/80">Gérez vos sujets, vos favoris et vos examens depuis votre espace personnel.</p>
-              </div>
-              <button onClick={onFeed} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-xs font-black text-emerald-900 shadow-sm transition hover:bg-emerald-50">
-                Explorer les sujets <ArrowRight size={14} />
-              </button>
-            </div>
-            <div className="mt-6 grid grid-cols-3 gap-2 sm:max-w-xl sm:gap-3">
-              {[
-                { label: "Sujets achetés", value: purchasedPapers.length },
-                { label: "Favoris", value: savedPapers.length },
-                { label: "Dans le panier", value: cartPapers.length },
-              ].map(item => (
-                <div key={item.label} className="rounded-2xl border border-white/10 bg-white/10 p-3 sm:p-4">
-                  <p className="text-xl font-black sm:text-2xl">{item.value}</p>
-                  <p className="mt-0.5 text-[10px] font-semibold text-emerald-50/80 sm:text-xs">{item.label}</p>
-                </div>
-              ))}
-            </div>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <button onClick={() => setTab("overview")} className="mb-2 inline-flex items-center gap-1 text-xs font-bold text-emerald-800 hover:text-emerald-950">
+              <ChevronRight size={14} className="rotate-180" /> Mon profil
+            </button>
+            <h2 className="text-xl font-black text-slate-900">
+              {tab === "purchases" ? "Mes achats" : tab === "cart" ? "Mon panier" : "Mes favoris"}
+            </h2>
           </div>
-        </section>
-
-        {tab === "overview" ? (
-          <div className="mt-6 space-y-6">
-            <section>
-              <div className="mb-3">
-                <h2 className="text-lg font-black text-slate-900">Mon espace</h2>
-                <p className="mt-1 text-sm text-slate-500">Accédez rapidement à vos principales rubriques.</p>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {dashboardActions.map(({ label, description, count, icon: Icon, action }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={action}
-                    className="group flex min-h-32 items-start gap-3 rounded-[24px] border border-slate-100 bg-white p-4 text-left shadow-[0_12px_30px_rgba(29,45,38,0.06)] transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg"
-                  >
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-800">
-                      <Icon size={19} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-black text-slate-900">{label}</span>
-                        {count !== undefined && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-black text-emerald-800">{count}</span>}
-                      </span>
-                      <span className="mt-1 block text-xs leading-5 text-slate-500">{description}</span>
-                    </span>
-                    <ChevronRight size={16} className="mt-1 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-emerald-700" />
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <section className="surface-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-800">
-                <UserRound size={20} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-black text-slate-900">Informations du compte</h2>
-                <div className="mt-2 flex flex-col gap-1.5 text-xs text-slate-500 sm:flex-row sm:gap-5">
-                  <span className="inline-flex min-w-0 items-center gap-2"><Mail size={13} className="shrink-0 text-emerald-700" /><span className="truncate">{user.email}</span></span>
-                  {user.phone && <span className="inline-flex items-center gap-2"><Phone size={13} className="shrink-0 text-emerald-700" />{user.phone}</span>}
-                </div>
-              </div>
-              <span className="w-fit rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-800">Élève</span>
-            </section>
+          <div className="flex gap-2">
+            <button onClick={() => setTab("purchases")} aria-label="Mes achats" className={`rounded-full p-2.5 ${tab === "purchases" ? "bg-emerald-700 text-white" : "bg-white text-slate-500"}`}><Download size={16} /></button>
+            <button onClick={() => setTab("cart")} aria-label="Mon panier" className={`rounded-full p-2.5 ${tab === "cart" ? "bg-emerald-700 text-white" : "bg-white text-slate-500"}`}><ShoppingCart size={16} /></button>
+            <button onClick={() => setTab("saved")} aria-label="Mes favoris" className={`rounded-full p-2.5 ${tab === "saved" ? "bg-emerald-700 text-white" : "bg-white text-slate-500"}`}><Heart size={16} /></button>
           </div>
-        ) : (
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <button onClick={() => setTab("overview")} className="mb-2 inline-flex items-center gap-1 text-xs font-bold text-emerald-800 hover:text-emerald-950">
-                <ChevronRight size={14} className="rotate-180" /> Mon espace
-              </button>
-              <h2 className="text-xl font-black text-slate-900">
-                {tab === "purchases" ? "Mes achats" : tab === "cart" ? "Mon panier" : "Mes favoris"}
-              </h2>
-            </div>
-            <div className="flex gap-2">
-              <button onClick={() => setTab("purchases")} aria-label="Mes achats" className={`rounded-full p-2.5 ${tab === "purchases" ? "bg-emerald-700 text-white" : "bg-white text-slate-500"}`}><Download size={16} /></button>
-              <button onClick={() => setTab("cart")} aria-label="Mon panier" className={`rounded-full p-2.5 ${tab === "cart" ? "bg-emerald-700 text-white" : "bg-white text-slate-500"}`}><ShoppingCart size={16} /></button>
-              <button onClick={() => setTab("saved")} aria-label="Mes favoris" className={`rounded-full p-2.5 ${tab === "saved" ? "bg-emerald-700 text-white" : "bg-white text-slate-500"}`}><Heart size={16} /></button>
-            </div>
-          </div>
-        )}
+        </div>
 
         {tab === "purchases" && (
           <div className="mt-6 space-y-4">

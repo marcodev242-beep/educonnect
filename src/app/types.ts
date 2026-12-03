@@ -2,7 +2,7 @@ export type UserRole = "student" | "teacher" | "school" | "admin";
 export type AuthRole = "student" | "teacher" | "school";
 export type AuthMode = "login" | "register" | "forgot";
 export type PaymentStep = "operator" | "phone" | "ussd" | "failed" | "success";
-export type View = "home" | "feed" | "profile" | "paper-detail" | "student" | "teacher" | "school" | "admin" | "teacher-profile" | "student-profile" | "exams-catalog" | "exam-detail" | "exam-session" | "student-exams" | "teacher-exams" | "create-exam";
+export type View = "home" | "feed" | "paper-detail" | "student" | "teacher" | "school" | "admin" | "teacher-profile" | "student-profile" | "exams-catalog" | "exam-detail" | "exam-session" | "student-exams" | "teacher-exams" | "create-exam";
 export type AdminView = "admin-niveaux" | "admin-matieres" | "admin-niveau-matieres";
 
 // extend View to include admin pages
