@@ -98,6 +98,7 @@ export default function App() {
 
   const getDefaultViewForRole = (role: UserRole | null): View => {
     switch (role) {
+      case 'student': return 'student';
       case 'teacher': return 'teacher';
       case 'school': return 'school';
       case 'admin': return 'admin';
