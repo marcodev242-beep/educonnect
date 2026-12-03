@@ -54,7 +54,7 @@ function MobileBottomNavigation({
     `text-[11px] ${activeItem === item ? "font-extrabold" : "font-bold"}`;
 
   return (
-    <nav className="storefront-bottom-nav fixed inset-x-0 bottom-0 z-40 md:hidden" aria-label="Navigation inférieure">
+    <nav className="storefront-bottom-nav fixed bottom-0 left-1/2 z-40 w-full max-w-[520px] -translate-x-1/2" aria-label="Navigation inférieure">
       <div className="mx-auto grid max-w-[520px] grid-cols-4 px-3 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-2">
         <button type="button" className={buttonClass("home")} onClick={onHome} aria-current={activeItem === "home" ? "page" : undefined}>
           <Home size={23} fill={activeItem === "home" ? "currentColor" : "none"} />
