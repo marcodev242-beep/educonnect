@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
-  Bell, BookOpen, Calculator, ChevronLeft, ChevronRight, Dna, Download, Flame, LockKeyhole,
+  Bell, BookOpen, Calculator, CheckCircle2, ChevronLeft, ChevronRight, Dna, Download, Flame, LockKeyhole,
   FlaskConical, GraduationCap, Heart, Landmark, Search, ShieldCheck,
   ShoppingCart, School, Trophy, UserRound, Headset, ArrowRight,
 } from "lucide-react";
@@ -158,7 +158,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
         </nav>
       </header>
 
-      <main className="mx-auto max-w-6xl px-3 pb-28 pt-5 sm:px-6 sm:pt-7 md:pb-12">
+      <main className={`mx-auto px-3 pb-28 pt-5 sm:px-6 sm:pt-7 md:pb-12 ${activeSection === "explore" ? "max-w-7xl 2xl:max-w-[1440px]" : "max-w-6xl"}`}>
         {activeSection === "home" ? (
           <>
         <section className="storefront-banner relative mx-auto aspect-[1.98] w-full overflow-hidden rounded-[26px] shadow-[0_14px_28px_rgba(8,71,53,0.16)] sm:rounded-[32px]" aria-label="Prépare tes examens avec les meilleurs sujets">
@@ -266,17 +266,21 @@ export function StorefrontHome(props: StorefrontHomeProps) {
             </div>
             {papers.length ? (
               <>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-3 lg:gap-5 2xl:grid-cols-4">
                 {explorePapers.map(paper => {
                   const isFrench = /fran[cç]/i.test(paper.subject);
                   const purchased = purchasedIds.has(paper.id);
                   return (
-                    <article key={paper.id} onClick={() => onSelectPaper(paper)} className="cursor-pointer overflow-hidden rounded-[22px] border border-slate-100 bg-white shadow-[0_6px_18px_rgba(15,23,42,0.08)]">
+                    <React.Fragment key={paper.id}>
+                    <article onClick={() => onSelectPaper(paper)} className={`group cursor-pointer overflow-hidden rounded-[22px] border shadow-[0_6px_18px_rgba(15,23,42,0.08)] transition hover:-translate-y-0.5 hover:shadow-lg lg:hidden ${purchased ? "border-emerald-200 bg-emerald-50/50" : "border-amber-100 bg-white"}`}>
                       <div className="relative">
                         <button type="button" onClick={event => { event.stopPropagation(); onSelectPaper(paper); }} className="block aspect-[1.98] w-full overflow-hidden bg-slate-100" aria-label={`Voir le détail de ${paper.title}`}>
                           <img src={isFrench ? "/home-french.png" : "/home-math.png"} alt="" className="h-full w-full object-cover" />
                         </button>
-                        {!purchased && <span aria-label="Sujet verrouillé jusqu’à l’achat" className="pointer-events-none absolute bottom-2 left-2 grid h-8 w-8 place-items-center rounded-full bg-white/95 text-emerald-800 shadow-sm"><LockKeyhole size={15} /></span>}
+                        <span className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-black shadow-sm ${purchased ? "bg-emerald-700 text-white" : "bg-amber-100 text-amber-900"}`}>
+                          {purchased ? <CheckCircle2 size={12} /> : <LockKeyhole size={12} />}
+                          {purchased ? "Déjà payé" : "À acheter"}
+                        </span>
                         <button type="button" onClick={event => { event.stopPropagation(); onToggleSaved(paper.id); }} className={`absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-white/90 ${savedIds.has(paper.id) ? "text-pink-600" : "text-slate-500"}`} aria-label={savedIds.has(paper.id) ? "Retirer des favoris" : "Ajouter aux favoris"}>
                           <Heart size={17} fill={savedIds.has(paper.id) ? "currentColor" : "none"} />
                         </button>
@@ -285,11 +289,46 @@ export function StorefrontHome(props: StorefrontHomeProps) {
                         <button type="button" onClick={event => { event.stopPropagation(); onSelectPaper(paper); }} className="line-clamp-1 text-left text-sm font-black text-[#14243d] hover:text-emerald-800">{paper.title}</button>
                         <p className="mt-1 line-clamp-1 text-xs font-semibold text-slate-500">{paper.level} · {paper.subject}</p>
                         <div className="mt-3 flex items-center justify-between gap-2">
-                          <p className="text-sm font-black text-emerald-700">{paper.price.toLocaleString("fr-FR")} FCFA</p>
-                          <button type="button" onClick={event => { event.stopPropagation(); onPaperAction(paper, purchased); }} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-700 text-white" aria-label={purchased ? `Télécharger ${paper.title}` : `Acheter ${paper.title}`}><Download size={18} /></button>
+                          <p className={`text-xs font-black ${purchased ? "text-emerald-800" : "text-amber-900"}`}>{purchased ? "Accès acquis" : `${paper.price.toLocaleString("fr-FR")} FCFA`}</p>
+                          <button type="button" onClick={event => { event.stopPropagation(); onPaperAction(paper, purchased); }} className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-white ${purchased ? "bg-emerald-700" : "bg-amber-600"}`} aria-label={purchased ? `Télécharger ${paper.title}` : `Acheter ${paper.title}`}>
+                            {purchased ? <Download size={18} /> : <ShoppingCart size={17} />}
+                          </button>
                         </div>
                       </div>
                     </article>
+                    <article onClick={() => onSelectPaper(paper)} className={`group hidden cursor-pointer overflow-hidden rounded-[26px] border shadow-[0_12px_30px_rgba(15,23,42,0.07)] transition hover:-translate-y-1 hover:shadow-xl lg:flex lg:flex-col ${purchased ? "border-emerald-200 bg-gradient-to-br from-white to-emerald-50" : "border-amber-200/80 bg-white"}`}>
+                      <div className="relative">
+                        <button type="button" onClick={event => { event.stopPropagation(); onSelectPaper(paper); }} className="block aspect-[2.1] w-full overflow-hidden bg-slate-100" aria-label={`Voir le détail de ${paper.title}`}>
+                          <img src={isFrench ? "/home-french.png" : "/home-math.png"} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" />
+                        </button>
+                        <span className={`absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black shadow-sm ${purchased ? "bg-emerald-700 text-white" : "bg-amber-100 text-amber-950"}`}>
+                          {purchased ? <CheckCircle2 size={14} /> : <LockKeyhole size={14} />}
+                          {purchased ? "Déjà payé" : "Non acheté"}
+                        </span>
+                        <button type="button" onClick={event => { event.stopPropagation(); onToggleSaved(paper.id); }} className={`absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white/95 shadow-sm ${savedIds.has(paper.id) ? "text-pink-600" : "text-slate-500"}`} aria-label={savedIds.has(paper.id) ? "Retirer des favoris" : "Ajouter aux favoris"}>
+                          <Heart size={18} fill={savedIds.has(paper.id) ? "currentColor" : "none"} />
+                        </button>
+                      </div>
+                      <div className="flex flex-1 flex-col p-5">
+                        <button type="button" onClick={event => { event.stopPropagation(); onSelectPaper(paper); }} className="line-clamp-2 min-h-12 text-left text-base font-black leading-6 text-[#14243d] hover:text-emerald-800">{paper.title}</button>
+                        <p className="mt-2 text-sm font-semibold text-slate-500">{paper.level} <span className="mx-1 text-slate-300">·</span> {paper.subject}</p>
+                        <div className={`mt-4 flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold ${purchased ? "bg-emerald-100/80 text-emerald-900" : "bg-amber-50 text-amber-950"}`}>
+                          {purchased ? <CheckCircle2 size={16} className="shrink-0" /> : <LockKeyhole size={16} className="shrink-0" />}
+                          <span>{purchased ? "Accès disponible dans vos achats" : "Paiement requis pour ouvrir le sujet"}</span>
+                        </div>
+                        <div className="mt-auto flex items-end justify-between gap-3 pt-5">
+                          <div>
+                            <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{purchased ? "Statut" : "Prix"}</p>
+                            <p className={`mt-1 text-lg font-black ${purchased ? "text-emerald-800" : "text-amber-900"}`}>{purchased ? "Payé" : `${paper.price.toLocaleString("fr-FR")} FCFA`}</p>
+                          </div>
+                          <button type="button" onClick={event => { event.stopPropagation(); onPaperAction(paper, purchased); }} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black text-white transition ${purchased ? "bg-emerald-700 hover:bg-emerald-800" : "bg-amber-600 hover:bg-amber-700"}`} aria-label={purchased ? `Télécharger ${paper.title}` : `Acheter ${paper.title}`}>
+                            {purchased ? <Download size={15} /> : <ShoppingCart size={15} />}
+                            {purchased ? "Télécharger" : "Acheter"}
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                    </React.Fragment>
                   );
                 })}
               </div>

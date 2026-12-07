@@ -173,7 +173,7 @@ export function CourseCatalog({ search }: { search: string }) {
       </div>
 
       {filteredCourses.length ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {filteredCourses.map(course => (
             <button key={course.id} type="button" onClick={() => setSelectedId(course.id)} className="group flex h-full flex-col rounded-[24px] border border-slate-100 bg-white p-4 text-left shadow-[0_8px_24px_rgba(15,23,42,0.05)] transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg sm:p-5">
               <span className="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-50 text-emerald-800"><BookOpen size={20} /></span>

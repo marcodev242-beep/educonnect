@@ -123,7 +123,7 @@ export function StudentSettingsPage({
 
   return (
     <div className="app-shell min-h-screen">
-      <main className="mx-auto max-w-xl space-y-5 px-4 pb-32 pt-5 sm:pt-7">
+      <main className="mx-auto max-w-xl space-y-5 px-4 pb-32 pt-5 sm:pt-7 lg:max-w-4xl lg:space-y-7">
         <header className="flex items-center gap-3">
           <button type="button" onClick={onBack} aria-label="Retour au profil" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-700 transition hover:bg-emerald-50">
             <ArrowLeft size={20} />
@@ -132,6 +132,7 @@ export function StudentSettingsPage({
           <span aria-hidden="true" className="grid h-10 w-10 place-items-center text-emerald-700"><Settings size={19} /></span>
         </header>
 
+        <div className="grid gap-5 md:grid-cols-2 md:gap-6">
         <section aria-labelledby="settings-account-heading">
           <h2 id="settings-account-heading" className="mb-2 px-1 text-xs font-black text-slate-900">Compte</h2>
           <div className="overflow-hidden rounded-[22px] border border-slate-100 bg-white px-4 shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
@@ -190,6 +191,7 @@ export function StudentSettingsPage({
             </button>
           </div>
         </section>
+        </div>
       </main>
 
       {dialog && (

@@ -38,7 +38,7 @@ export function PaperDetailPage({
   return (
     <div className="app-shell min-h-screen">
       <header className="app-header sticky top-0 z-30">
-        <div className="mx-auto flex min-h-14 max-w-xl items-center gap-3 px-3 py-2 sm:px-4">
+        <div className="mx-auto flex min-h-14 max-w-xl items-center gap-3 px-3 py-2 sm:px-4 lg:max-w-6xl">
           <button
             type="button"
             onClick={onBack}
@@ -60,7 +60,7 @@ export function PaperDetailPage({
         </div>
       </header>
 
-      <main className="mx-auto max-w-xl space-y-4 px-4 pb-32 pt-4 sm:max-w-4xl sm:space-y-5 sm:pt-6">
+      <main className="mx-auto max-w-xl space-y-4 px-4 pb-32 pt-4 sm:max-w-4xl sm:space-y-5 sm:pt-6 lg:max-w-6xl lg:space-y-6 lg:pt-8">
         <article className="grid gap-4 lg:grid-cols-[1fr_1.05fr] lg:items-start lg:gap-6">
           <section className="overflow-hidden rounded-[26px] border border-slate-100 bg-white p-2.5 shadow-[0_12px_30px_rgba(15,23,42,0.07)] sm:rounded-[30px] sm:p-3">
             <div className="relative aspect-[1.65] overflow-hidden rounded-[20px] bg-emerald-50">

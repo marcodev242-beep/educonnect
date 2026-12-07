@@ -682,7 +682,7 @@ export function TeacherDashboard({
                 {uploadForm.description.length}/{descriptionMaxLength} caracteres
               </p>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="text-xs font-semibold text-slate-500 block mb-1.5">Type sujet</label>
                 <select
@@ -717,7 +717,7 @@ export function TeacherDashboard({
                 </select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="text-xs font-semibold text-slate-500 block mb-1.5">Trimestre / période</label>
                 <select

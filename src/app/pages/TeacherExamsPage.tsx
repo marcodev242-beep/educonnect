@@ -322,7 +322,7 @@ export function TeacherExamsPage({ onLogout, onFeed, onTeacherSubjects, onTeache
               Choisissez le niveau et la matière, ajoutez le sujet, puis définissez la date, l’heure et la durée.
             </p>
             <form className="space-y-4" onSubmit={event => { event.preventDefault(); void handleCreateExam(); }}>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div><label className="text-xs font-semibold text-slate-500 block mb-2">Niveau</label><select required value={createExam.classId} onChange={e => setCreateExam({ ...createExam, classId: e.target.value, subjectId: "" })} className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm"><option value="">Choisir un niveau</option>{classes.map(c => <option key={c.id_classe} value={c.id_classe}>{c.nom_classe}</option>)}</select></div>
                 <div><label className="text-xs font-semibold text-slate-500 block mb-2">Matière</label><select required value={createExam.subjectId} onChange={e => setCreateExam({ ...createExam, subjectId: e.target.value })} className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm"><option value="">Choisir une matière</option>{filteredSubjects.map(s => <option key={s.id_matiere} value={s.id_matiere}>{s.nom_matiere}</option>)}</select></div>
               </div>
@@ -347,7 +347,7 @@ export function TeacherExamsPage({ onLogout, onFeed, onTeacherSubjects, onTeache
                   className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-green-500"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="text-xs font-semibold text-slate-500 block mb-2">Prix d'inscription (FCFA)</label>
                   <input
@@ -360,7 +360,7 @@ export function TeacherExamsPage({ onLogout, onFeed, onTeacherSubjects, onTeache
                 </div>
                 <div><label className="text-xs font-semibold text-slate-500 block mb-2">Durée de l’examen</label><div className="flex gap-2"><select aria-label="Heures de durée" value={createExam.dureeHeures} onChange={e => setCreateExam({ ...createExam, dureeHeures: e.target.value })} className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm">{Array.from({ length: 6 }, (_, hour) => <option key={hour} value={hour}>{hour} h</option>)}</select><select aria-label="Minutes de durée" value={createExam.dureeMinutes} onChange={e => setCreateExam({ ...createExam, dureeMinutes: e.target.value })} className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm">{[0, 15, 30, 45].map(minute => <option key={minute} value={minute}>{String(minute).padStart(2, "0")} min</option>)}</select></div></div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="text-xs font-semibold text-slate-500 block mb-2">Date de début</label>
                   <input
