@@ -857,6 +857,8 @@ export default function App() {
         <Toaster />
         <StorefrontHome
           papers={schoolCatalogBlocked ? [] : filteredPapers}
+          totalPaperCount={papers.length}
+          stats={stats}
           subjects={subjects}
           search={search}
           setSearch={setSearch}

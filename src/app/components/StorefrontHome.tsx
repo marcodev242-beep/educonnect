@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from "react";
 import {
-  Bell, BookOpen, Calculator, CheckCircle2, ChevronLeft, ChevronRight, Dna, Download, Flame, LockKeyhole,
-  FlaskConical, GraduationCap, Heart, Landmark, Search, ShieldCheck,
+  Bell, BookOpen, Calculator, CheckCircle2, ChevronLeft, ChevronRight, ChevronDown, Dna, Download, Flame, LockKeyhole,
+  FlaskConical, GraduationCap, Heart, Landmark, Search, ShieldCheck, SlidersHorizontal,
   ShoppingCart, School, Trophy, UserRound, Headset, ArrowRight,
 } from "lucide-react";
-import type { AuthUser, CatalogSubject, Paper } from "../types";
+import type { AuthUser, CatalogStats, CatalogSubject, Paper } from "../types";
 import { BrandLogo } from "./BrandLogo";
 import { CourseCatalog } from "./CourseCatalog";
 import { paperMatchesSearch } from "../../lib/catalog-search";
 
 type StorefrontHomeProps = {
   papers: Paper[];
+  totalPaperCount: number;
+  stats: CatalogStats;
   subjects: CatalogSubject[];
   search: string;
   setSearch: (value: string) => void;
@@ -53,10 +55,12 @@ const featuredSubjectRules = [
 
 export function StorefrontHome(props: StorefrontHomeProps) {
   const [selectedLevel, setSelectedLevel] = useState("");
+  const [selectedSubject, setSelectedSubject] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [explorePage, setExplorePage] = useState(1);
   const [exploreTab, setExploreTab] = useState<"papers" | "courses">("papers");
   const {
-    papers, subjects, search, setSearch, user, cartCount, isCartOpen = false, purchasedIds, savedIds,
+    papers, totalPaperCount, stats, subjects, search, setSearch, user, cartCount, isCartOpen = false, purchasedIds, savedIds,
     activeSection,
     onExplore, onExams, onHome, onSelectLevel, onSelectSubject, onMyPurchases, onProfile,
     onNotifications, onCart, onPaperAction, onSelectPaper, onToggleSaved,
@@ -65,7 +69,8 @@ export function StorefrontHome(props: StorefrontHomeProps) {
   const popularPapers = [...papers]
     .filter(paper => paperMatchesSearch(paper, search))
     .sort((a, b) => b.downloads - a.downloads)
-    .slice(0, 2);
+    .slice(0, 3);
+  const newestPapers = papers.filter(paper => paperMatchesSearch(paper, search)).slice(0, 3);
   const featuredSubjects = featuredSubjectRules.map(rule => {
     const subject = subjects.find(item => rule.match.test(item.nom_matiere));
     return subject ? { ...rule, label: subject.nom_matiere, id: subject.id_matiere } : null;
@@ -90,8 +95,18 @@ export function StorefrontHome(props: StorefrontHomeProps) {
     setExplorePage(1);
   }, [activeSection, search, papers.length]);
 
+  useEffect(() => {
+    if (activeSection === "home") {
+      setSelectedLevel("");
+      setSelectedSubject("");
+      setFiltersOpen(false);
+    }
+  }, [activeSection]);
+
   const openExplorer = () => {
     setSelectedLevel("");
+    setSelectedSubject("");
+    setFiltersOpen(false);
     setExplorePage(1);
     setExploreTab("papers");
     onExplore();
@@ -99,6 +114,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
   };
   const openHome = () => {
     setSelectedLevel("");
+    setSelectedSubject("");
     setExplorePage(1);
     onHome();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -106,20 +122,51 @@ export function StorefrontHome(props: StorefrontHomeProps) {
   const selectLevel = (level: string) => {
     setExploreTab("papers");
     setSelectedLevel(level);
+    setSelectedSubject("");
     setExplorePage(1);
     onSelectLevel(level);
   };
   const selectSubject = (subject: string) => {
     setExploreTab("papers");
     setSelectedLevel("");
+    setSelectedSubject(subject);
     setExplorePage(1);
     onSelectSubject(subject);
   };
   const handleSearchChange = (value: string) => {
     setSelectedLevel("");
+    setSelectedSubject("");
     setExplorePage(1);
     setSearch(value);
   };
+  const selectedFilter = selectedLevel ? `level:${selectedLevel}` : selectedSubject ? `subject:${selectedSubject}` : "";
+  const handleFilterChange = (value: string) => {
+    if (!value) {
+      setSelectedLevel("");
+      setSelectedSubject("");
+      setExplorePage(1);
+      onExplore();
+      handleSearchChange("");
+      return;
+    }
+
+    const [type, ...labelParts] = value.split(":");
+    const label = labelParts.join(":");
+    if (type === "level") selectLevel(label);
+    if (type === "subject") selectSubject(label);
+    setFiltersOpen(false);
+  };
+  const filtersButton = (
+    <button
+      type="button"
+      onClick={() => setFiltersOpen(open => !open)}
+      aria-label={filtersOpen ? "Fermer les filtres" : "Ouvrir les filtres"}
+      aria-expanded={filtersOpen}
+      className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl border bg-white text-emerald-800 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50 ${filtersOpen ? "border-emerald-400" : "border-slate-200"}`}
+    >
+      <SlidersHorizontal size={20} />
+    </button>
+  );
 
   return (
     <div className="storefront min-h-screen bg-[#f8fbfa] text-slate-900">
@@ -128,26 +175,29 @@ export function StorefrontHome(props: StorefrontHomeProps) {
           <button type="button" onClick={openHome} className="shrink-0" aria-label="EduConnect Congo, accueil">
             <BrandLogo className="w-[180px] sm:w-[220px]" />
           </button>
-          <form onSubmit={event => { event.preventDefault(); openExplorer(); }} className="hidden min-w-0 flex-1 md:block">
-            <label className="storefront-search">
+          <form onSubmit={event => { event.preventDefault(); openExplorer(); }} className="hidden min-w-0 flex-1 items-center gap-2 md:flex">
+            <label className="storefront-search min-w-0 flex-1">
               <Search size={21} className="shrink-0 text-emerald-700" />
               <input value={search} onChange={event => handleSearchChange(event.target.value)} placeholder="Rechercher un sujet, une matière..." aria-label="Rechercher un sujet ou une matière" />
             </label>
+            {filtersButton}
           </form>
           <div className="ml-auto flex shrink-0 items-center gap-3 sm:gap-5">
             <button type="button" onClick={onNotifications} className="relative grid h-11 w-11 place-items-center rounded-full text-emerald-950 transition hover:bg-emerald-50" aria-label="Notifications">
               <Bell size={27} strokeWidth={2.1} />
             </button>
-            <button type="button" onClick={onProfile} className="grid h-11 w-11 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-emerald-100 to-teal-200 text-sm font-black text-emerald-900 ring-2 ring-white shadow-sm" aria-label={user ? `Profil de ${user.name}` : "Se connecter"}>
+            <button type="button" onClick={onProfile} className="relative grid h-11 w-11 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-emerald-100 to-teal-200 text-sm font-black text-emerald-900 ring-2 ring-white shadow-sm" aria-label={user ? `Profil de ${user.name}` : "Se connecter"}>
               {initials || <UserRound size={22} />}
+              <ChevronDown size={12} className="absolute bottom-0 right-0 rounded-full bg-white text-emerald-800" />
             </button>
           </div>
         </div>
-        <form onSubmit={event => { event.preventDefault(); openExplorer(); }} className="mt-4 md:hidden">
-          <label className="storefront-search">
+        <form onSubmit={event => { event.preventDefault(); openExplorer(); }} className="mt-4 flex items-center gap-2 md:hidden">
+          <label className="storefront-search min-w-0 flex-1">
             <Search size={22} className="shrink-0 text-emerald-700" />
             <input value={search} onChange={event => handleSearchChange(event.target.value)} placeholder="Rechercher un sujet, une matière..." aria-label="Rechercher un sujet ou une matière" />
           </label>
+          {filtersButton}
         </form>
         <nav className="hidden items-center gap-7 pt-5 text-sm font-bold text-slate-600 md:flex" aria-label="Navigation principale">
           <button onClick={openHome} className={activeSection === "home" ? "text-emerald-800" : "hover:text-emerald-800"} aria-current={activeSection === "home" ? "page" : undefined}>Accueil</button>
@@ -156,6 +206,23 @@ export function StorefrontHome(props: StorefrontHomeProps) {
           <button onClick={onMyPurchases} className="hover:text-emerald-800">Mes achats</button>
           <button onClick={onCart} className={`inline-flex items-center gap-2 ${isCartOpen ? "text-emerald-800" : "hover:text-emerald-800"}`} aria-current={isCartOpen ? "page" : undefined}><ShoppingCart size={17}/> Panier {cartCount > 0 && <span className="rounded-full bg-red-500 px-2 py-0.5 text-[10px] text-white">{cartCount}</span>}</button>
         </nav>
+        {filtersOpen && (
+          <div className="mt-3 rounded-2xl border border-emerald-100 bg-white p-4 shadow-lg sm:ml-auto sm:max-w-xl">
+            <label className="block text-xs font-black uppercase tracking-wide text-slate-500" htmlFor="storefront-filter">Filtrer par niveau ou matière</label>
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+              <select id="storefront-filter" value={selectedFilter} onChange={event => handleFilterChange(event.target.value)} className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 outline-none focus:border-emerald-500">
+                <option value="">Tous les sujets</option>
+                <optgroup label="Niveaux">
+                  {levels.map(({ label }) => <option key={label} value={`level:${label}`}>{label}</option>)}
+                </optgroup>
+                <optgroup label="Matières">
+                  {subjects.map(subject => <option key={subject.id_matiere} value={`subject:${subject.nom_matiere}`}>{subject.nom_matiere}</option>)}
+                </optgroup>
+              </select>
+              <button type="button" onClick={() => setFiltersOpen(false)} className="min-h-11 rounded-xl bg-emerald-700 px-5 text-sm font-black text-white transition hover:bg-emerald-800">Terminé</button>
+            </div>
+          </div>
+        )}
       </header>
 
       <main className={`mx-auto px-3 pb-28 pt-5 sm:px-6 sm:pt-7 md:pb-12 ${activeSection === "explore" ? "max-w-7xl 2xl:max-w-[1440px]" : "max-w-6xl"}`}>
@@ -181,7 +248,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
             <button type="button" onClick={openExplorer} className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-emerald-700 sm:text-sm">Voir tout <ArrowRight size={17}/></button>
           </div>
           {popularPapers.length ? (
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
               {popularPapers.map((paper, index) => {
                 const isFrench = /fran[cç]/i.test(paper.subject);
                 const image = isFrench ? "/home-french.png" : "/home-math.png";
@@ -191,7 +258,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
                     <div className="relative">
                       <button type="button" onClick={event => { event.stopPropagation(); onSelectPaper(paper); }} className="relative block aspect-[1.98] w-full overflow-hidden bg-slate-100" aria-label={`Voir le détail de ${paper.title}`}>
                         <img src={image} alt="" className="h-full w-full object-cover" />
-                        <span className="sr-only">{index === 0 ? "Populaire" : "Nouveau"}</span>
+                        {index === 0 && paper.downloads > 0 && <span className="absolute left-2 top-2 rounded-full bg-emerald-700 px-2.5 py-1 text-[9px] font-black text-white shadow-sm sm:left-3 sm:top-3 sm:text-[10px]">Populaire</span>}
                       </button>
                       {!purchased && <span aria-label="Sujet verrouillé jusqu’à l’achat" className="pointer-events-none absolute bottom-2 left-2 grid h-8 w-8 place-items-center rounded-full bg-white/95 text-emerald-800 shadow-sm"><LockKeyhole size={15} /></span>}
                       <button type="button" onClick={event => { event.stopPropagation(); onToggleSaved(paper.id); }} className={`absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-white/80 ${savedIds.has(paper.id) ? "text-pink-600" : "text-slate-500"}`} aria-label={savedIds.has(paper.id) ? "Retirer des favoris" : "Ajouter aux favoris"}>
@@ -221,10 +288,63 @@ export function StorefrontHome(props: StorefrontHomeProps) {
           )}
         </section>
 
-        <section className="trust-strip mt-5 flex items-center justify-around gap-2 rounded-[22px] border border-emerald-100 px-3 py-3 sm:mt-7 sm:rounded-3xl sm:px-6 sm:py-4">
-          <div className="flex min-w-0 items-center gap-2.5 sm:gap-4"><ShieldCheck size={32} className="shrink-0 fill-emerald-600 text-emerald-600 stroke-white sm:h-10 sm:w-10"/><div className="min-w-0"><h3 className="truncate text-[12px] font-black text-[#14243d] sm:text-base">Paiement sécurisé</h3><p className="truncate text-[10px] text-emerald-900 sm:text-sm">Vos transactions sont protégées</p></div></div>
+        <section className="mt-5 grid grid-cols-3 gap-2 rounded-[22px] border border-slate-100 bg-white p-3 shadow-[0_6px_18px_rgba(15,23,42,0.06)] sm:mt-7 sm:gap-4 sm:rounded-3xl sm:p-5" aria-label="EduConnect en chiffres">
+          <div className="flex min-w-0 flex-col items-center justify-center gap-1 text-center sm:flex-row sm:gap-3">
+            <UserRound size={22} className="shrink-0 text-emerald-700 sm:h-8 sm:w-8" />
+            <div><p className="text-sm font-black text-[#14243d] sm:text-lg">+{stats.users.toLocaleString("fr-FR")}</p><p className="text-[9px] font-bold text-slate-500 sm:text-xs">Utilisateurs</p></div>
+          </div>
+          <div className="flex min-w-0 flex-col items-center justify-center gap-1 border-x border-slate-100 text-center sm:flex-row sm:gap-3">
+            <BookOpen size={22} className="shrink-0 text-emerald-700 sm:h-8 sm:w-8" />
+            <div><p className="text-sm font-black text-[#14243d] sm:text-lg">+{totalPaperCount.toLocaleString("fr-FR")}</p><p className="text-[9px] font-bold text-slate-500 sm:text-xs">Sujets disponibles</p></div>
+          </div>
+          <div className="flex min-w-0 flex-col items-center justify-center gap-1 text-center sm:flex-row sm:gap-3">
+            <ShieldCheck size={22} className="shrink-0 text-emerald-700 sm:h-8 sm:w-8" />
+            <div><p className="text-sm font-black text-[#14243d] sm:text-lg">Sécurisé</p><p className="text-[9px] font-bold text-slate-500 sm:text-xs">Paiement protégé</p></div>
+          </div>
+        </section>
+
+        <section className="trust-strip mt-4 flex items-center justify-around gap-2 rounded-[22px] border border-emerald-100 px-3 py-3 sm:mt-5 sm:rounded-3xl sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-4"><CheckCircle2 size={32} className="shrink-0 text-emerald-700 sm:h-10 sm:w-10"/><div className="min-w-0"><h3 className="truncate text-[12px] font-black text-[#14243d] sm:text-base">Sujets vérifiés</h3><p className="truncate text-[10px] text-emerald-900 sm:text-sm">Validés avant publication</p></div></div>
           <span className="h-10 w-px bg-emerald-200 sm:h-12" />
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-4"><Headset size={30} className="shrink-0 text-emerald-950 sm:h-9 sm:w-9"/><div className="min-w-0"><h3 className="truncate text-[12px] font-black text-[#14243d] sm:text-base">Assistance 24/7</h3><p className="truncate text-[10px] text-emerald-900 sm:text-sm">Nous sommes là pour vous</p></div></div>
+        </section>
+
+        <section className="mt-5 overflow-hidden rounded-[24px] bg-gradient-to-r from-emerald-950 via-emerald-800 to-emerald-700 p-5 text-white shadow-lg sm:mt-7 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:rounded-[30px] sm:px-8 sm:py-6" aria-label="Examens en ligne">
+          <div className="flex items-start gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 text-emerald-100"><GraduationCap size={25} /></span>
+            <div><h2 className="text-lg font-black sm:text-xl">Préparez vos examens en ligne</h2><p className="mt-1 text-xs leading-5 text-emerald-100 sm:text-sm">Entraînez-vous et suivez votre progression avec les examens disponibles.</p></div>
+          </div>
+          <button type="button" onClick={onExams} className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-white px-5 text-xs font-black text-emerald-900 transition hover:bg-emerald-50 sm:mt-0 sm:shrink-0">Découvrir les examens <ArrowRight size={16} /></button>
+        </section>
+
+        <section className="mt-6 sm:mt-8" aria-labelledby="newest-heading">
+          <div className="mb-3 flex items-center justify-between gap-3 sm:mb-4">
+            <h2 id="newest-heading" className="flex items-center gap-2 text-[20px] font-black tracking-tight text-[#14243d] sm:text-2xl"><BookOpen size={24} className="text-emerald-700" /> Nouveautés</h2>
+            <button type="button" onClick={openExplorer} className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-emerald-700 sm:text-sm">Voir tout <ArrowRight size={17}/></button>
+          </div>
+          {newestPapers.length ? (
+            <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+              {newestPapers.map(paper => {
+                const purchased = purchasedIds.has(paper.id);
+                return (
+                  <article key={paper.id} onClick={() => onSelectPaper(paper)} className="cursor-pointer rounded-[22px] border border-slate-100 bg-white p-4 shadow-[0_6px_18px_rgba(15,23,42,0.06)] transition hover:-translate-y-0.5 hover:shadow-md sm:rounded-[26px] sm:p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-black text-emerald-800">Nouveau</span>
+                      <span className="truncate text-[10px] font-semibold text-slate-400">{paper.date || "Récemment ajouté"}</span>
+                    </div>
+                    <button type="button" onClick={event => { event.stopPropagation(); onSelectPaper(paper); }} className="mt-3 line-clamp-1 text-left text-sm font-black text-[#14243d] hover:text-emerald-800 sm:text-base">{paper.title}</button>
+                    <p className="mt-1 line-clamp-1 text-xs font-semibold text-slate-500">{paper.level} <span className="mx-1">·</span> {paper.subject}</p>
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                      <span className="text-sm font-black text-emerald-800">{purchased ? "Déjà payé" : `${paper.price.toLocaleString("fr-FR")} FCFA`}</span>
+                      <button type="button" onClick={event => { event.stopPropagation(); onPaperAction(paper, purchased); }} className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${purchased ? "bg-emerald-50 text-emerald-700" : "bg-amber-100 text-amber-900"}`} aria-label={purchased ? `Télécharger ${paper.title}` : `Acheter ${paper.title}`}>
+                        {purchased ? <Download size={18} /> : <LockKeyhole size={17} />}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : <p className="rounded-2xl border border-dashed border-emerald-200 bg-white p-6 text-center text-sm text-slate-500">Les nouveaux sujets apparaîtront ici.</p>}
         </section>
 
         <section className="mt-6 sm:mt-8" aria-labelledby="categories-heading">
