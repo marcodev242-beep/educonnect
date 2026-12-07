@@ -206,8 +206,8 @@ export function StorefrontHome(props: StorefrontHomeProps) {
                       <div className="mt-2 flex items-center justify-between gap-2">
                         <p className="text-[17px] font-black leading-none text-[#14243d] sm:text-xl"><span className="text-emerald-600">{paper.price.toLocaleString("fr-FR")}</span> FCFA</p>
                         <div className="flex items-center gap-1.5">
-                          <button type="button" onClick={event => { event.stopPropagation(); onPaperAction(paper, purchased); }} className="grid h-9 w-9 place-items-center rounded-full bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100" aria-label={purchased ? `Télécharger ${paper.title}` : `Acheter ${paper.title}`}>
-                            <Download size={20} strokeWidth={3} />
+                          <button type="button" onClick={event => { event.stopPropagation(); onPaperAction(paper, purchased); }} className={`grid h-9 w-9 place-items-center rounded-full transition ${purchased ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100" : "bg-amber-100 text-amber-900 hover:bg-amber-200"}`} aria-label={purchased ? `Télécharger ${paper.title}` : `Acheter ${paper.title}`}>
+                            {purchased ? <Download size={20} strokeWidth={3} /> : <LockKeyhole size={18} />}
                           </button>
                         </div>
                       </div>
@@ -291,7 +291,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
                         <div className="mt-3 flex items-center justify-between gap-2">
                           <p className={`text-xs font-black ${purchased ? "text-emerald-800" : "text-amber-900"}`}>{purchased ? "Accès acquis" : `${paper.price.toLocaleString("fr-FR")} FCFA`}</p>
                           <button type="button" onClick={event => { event.stopPropagation(); onPaperAction(paper, purchased); }} className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-white ${purchased ? "bg-emerald-700" : "bg-amber-600"}`} aria-label={purchased ? `Télécharger ${paper.title}` : `Acheter ${paper.title}`}>
-                            {purchased ? <Download size={18} /> : <ShoppingCart size={17} />}
+                            {purchased ? <Download size={18} /> : <LockKeyhole size={17} />}
                           </button>
                         </div>
                       </div>
@@ -322,7 +322,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
                             <p className={`mt-1 text-lg font-black ${purchased ? "text-emerald-800" : "text-amber-900"}`}>{purchased ? "Payé" : `${paper.price.toLocaleString("fr-FR")} FCFA`}</p>
                           </div>
                           <button type="button" onClick={event => { event.stopPropagation(); onPaperAction(paper, purchased); }} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black text-white transition ${purchased ? "bg-emerald-700 hover:bg-emerald-800" : "bg-amber-600 hover:bg-amber-700"}`} aria-label={purchased ? `Télécharger ${paper.title}` : `Acheter ${paper.title}`}>
-                            {purchased ? <Download size={15} /> : <ShoppingCart size={15} />}
+                            {purchased ? <Download size={15} /> : <LockKeyhole size={15} />}
                             {purchased ? "Télécharger" : "Acheter"}
                           </button>
                         </div>
