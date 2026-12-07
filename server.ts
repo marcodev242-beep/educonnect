@@ -24,6 +24,8 @@ import {
 } from './server/services/yabiso-pay.js'
 import { ensureExamSchema } from './server/exam-schema.js'
 import { finalizeExamPayment, registerExamRoutes } from './server/exam-routes.js'
+import { ensureCourseSchema } from './server/course-schema.js'
+import { registerCourseRoutes } from './server/course-routes.js'
 
 const { Pool } = pg
 const PORT = serverConfig.port
@@ -3426,6 +3428,7 @@ const startServer = async () => {
     `)
     // Les routes d'examens ne sont activées qu'une fois leurs tables disponibles.
     await ensureExamSchema(pool)
+    await ensureCourseSchema(pool)
     await ensureTeacherProfileSchema()
     await pool.query('UPDATE sujets SET prix = $1 WHERE prix IS DISTINCT FROM $1', [SUBJECT_FIXED_PRICE])
   } catch (error) {
@@ -3444,6 +3447,7 @@ const startServer = async () => {
     normalizePhone,
     notifyGlobalCatalog,
   })
+  registerCourseRoutes({ app, pool, requireAuth, requireRole })
 
   const distDirectory = path.resolve('dist')
   app.use(express.static(distDirectory))

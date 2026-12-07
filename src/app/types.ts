@@ -39,6 +39,33 @@ export interface Paper {
   period?: string;
 }
 
+export interface CourseSummary {
+  id: string;
+  title: string;
+  description: string;
+  classId: string;
+  level: string;
+  subjectId: string;
+  subject: string;
+  teacher: string;
+  lessonCount: number;
+  createdAt: string;
+}
+
+export interface CourseLesson {
+  id: string;
+  title: string;
+  content: string;
+  videoUrl: string;
+  fileUrl: string | null;
+  fileName: string | null;
+  order: number;
+}
+
+export interface Course extends CourseSummary {
+  lessons: CourseLesson[];
+}
+
 export interface PurchaseHistoryItem {
   id: string;
   paperId: string;

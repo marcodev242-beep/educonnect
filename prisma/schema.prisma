@@ -18,6 +18,7 @@ model Classe {
   
   // Relations
   sujets     Sujet[]
+  cours      Cours[]
   // relations many-to-many via ClasseMatiere
   matieres   ClasseMatiere[]
 
@@ -32,6 +33,7 @@ model Matiere {
   
   // Relations
   sujets      Sujet[]
+  cours       Cours[]
   // relations many-to-many via ClasseMatiere
   classes     ClasseMatiere[]
 
@@ -79,6 +81,7 @@ model Utilisateur {
   // Relations
   profilEnseignant ProfilEnseignant?
   sujetsCrees      Sujet[]
+  coursCrees       Cours[]
   transactionsUtilisateur Transaction[] @relation("TransactionUtilisateur")
   paiements        Paiement[]
 
@@ -158,9 +161,44 @@ model FichierStocke {
   contenu      Bytes    @map("contenu")
   taille_octets BigInt  @map("taille_octets")
   date_creation DateTime @default(now()) @db.Timestamptz @map("date_creation")
+  lecons        LeconCours[]
 
   @@index([date_creation])
   @@map("fichiers_stockes")
+}
+
+model Cours {
+  id_cours       String       @id @default(dbgenerated("'CO' || lpad(nextval('cours_id_seq')::text, 9, '0')")) @map("id_cours")
+  titre          String       @map("titre")
+  description    String       @default("") @map("description")
+  statut         String       @default("PUBLIE") @map("statut")
+  date_creation  DateTime     @default(now()) @db.Timestamptz @map("date_creation")
+  id_enseignant  String       @map("id_enseignant")
+  enseignant     Utilisateur  @relation(fields: [id_enseignant], references: [id_utilisateur], onDelete: Cascade)
+  id_classe      String       @map("id_classe")
+  classe         Classe       @relation(fields: [id_classe], references: [id_classe], onDelete: Cascade)
+  id_matiere     String       @map("id_matiere")
+  matiere        Matiere      @relation(fields: [id_matiere], references: [id_matiere], onDelete: Cascade)
+  lecons         LeconCours[]
+
+  @@index([id_classe, id_matiere, date_creation])
+  @@index([id_enseignant, date_creation])
+  @@map("cours")
+}
+
+model LeconCours {
+  id_lecon      String       @id @default(dbgenerated("'LE' || lpad(nextval('lecons_cours_id_seq')::text, 9, '0')")) @map("id_lecon")
+  id_cours      String       @map("id_cours")
+  cours         Cours        @relation(fields: [id_cours], references: [id_cours], onDelete: Cascade)
+  titre         String       @map("titre")
+  contenu       String       @default("") @db.Text @map("contenu")
+  video_url     String       @default("") @map("video_url")
+  ordre         Int          @map("ordre")
+  cle_fichier   String?      @map("cle_fichier")
+  fichier       FichierStocke? @relation(fields: [cle_fichier], references: [cle_stockage], onDelete: SetNull)
+
+  @@unique([id_cours, ordre])
+  @@map("lecons_cours")
 }
 
 // 7. Table des Transactions Mobile Money (Achat de sujets)

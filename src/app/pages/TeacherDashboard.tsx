@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FileText, Wallet, Upload, Download, Check, Phone, UserCircle2, Camera, MapPin, Sparkles, Building2, BookOpenCheck, ShoppingCart, Trash2 } from "lucide-react";
 import { DashboardHeader } from "../components/DashboardHeader";
+import { TeacherCoursesPanel } from "../components/TeacherCoursesPanel";
 import { AuthUser, CatalogClass, CatalogSubject, Paper, PurchaseHistoryItem, TeacherTransaction } from "../types";
+import { filterSubjectsForClass } from "../../lib/catalog-filters";
 
 export function TeacherDashboard({
   onLogout,
@@ -28,7 +30,7 @@ export function TeacherDashboard({
   onRemoveFromCart?: (paperId: string) => void;
   onCheckoutCart?: () => void;
 }) {
-  const [tab, setTab] = useState<"publications" | "wallet" | "upload" | "purchases" | "cart" | "profile">("publications");
+  const [tab, setTab] = useState<"publications" | "courses" | "wallet" | "upload" | "purchases" | "cart" | "profile">("publications");
   const [teacherData, setTeacherData] = useState<{ publications: Paper[]; transactions: TeacherTransaction[]; balance: number }>({ publications: [], transactions: [], balance: 0 });
   const [withdrawals, setWithdrawals] = useState<Array<{ id_retrait: string; montant: number | string; numero_mobile: string; statut: string; motif_rejet?: string | null; date_demande: string }>>([]);
   const [withdrawalForm, setWithdrawalForm] = useState({ amount: "", mobileNumber: "" });
@@ -100,66 +102,7 @@ export function TeacherDashboard({
   }
 
   const filteredSubjects = useMemo(() => {
-    if (!uploadForm.classId) {
-      return subjects;
-    }
-
-    const selectedClass = classes.find(c => c.id_classe === uploadForm.classId);
-    if (!selectedClass) {
-      return subjects;
-    }
-
-    switch (selectedClass.cycle) {
-      case "Lycée général":
-        return subjects.filter(s =>
-          [
-            "francais",
-            "anglais",
-            "espagnol",
-            "mathematiques_generales",
-            "physique_chimie",
-            "svt",
-            "histoire_geographie",
-            "education_civique",
-            "education_physique",
-            "sciences_economiques",
-            "philosophie",
-            "informatique",
-          ].includes(s.id_matiere),
-        );
-      case "Lycée technique":
-        return subjects.filter(s =>
-          [
-            "francais",
-            "anglais",
-            "mathematiques_techniques",
-            "physique_appliquee",
-            "informatique_technique",
-            "electronique",
-            "mecanique",
-            "electrotechnique",
-            "dessin_industriel",
-            "technologie_industrielle",
-            "gestion",
-            "comptabilite",
-            "education_physique",
-          ].includes(s.id_matiere),
-        );
-      default:
-        return subjects.filter(s =>
-          [
-            "francais",
-            "anglais",
-            "mathematiques_generales",
-            "physique_chimie",
-            "svt",
-            "histoire_geographie",
-            "education_civique",
-            "education_physique",
-            "informatique",
-          ].includes(s.id_matiere),
-        );
-    }
+    return filterSubjectsForClass(uploadForm.classId, classes, subjects);
   }, [uploadForm.classId, subjects, classes]);
 
   const updateUploadForm = (key: keyof typeof uploadForm) => (value: string) => {
@@ -385,9 +328,10 @@ export function TeacherDashboard({
           ))}
         </div>
 
-        <div className="mt-6 grid grid-cols-3 gap-1 rounded-2xl border border-white/80 bg-white/85 p-1 shadow-[0_18px_50px_rgba(15,23,42,0.08)] backdrop-blur-xl sm:grid-cols-6">
+        <div className="mt-6 grid grid-cols-3 gap-1 rounded-2xl border border-white/80 bg-white/85 p-1 shadow-[0_18px_50px_rgba(15,23,42,0.08)] backdrop-blur-xl sm:grid-cols-7">
           {([ 
             ["publications", "Publications", FileText],
+            ["courses", "Cours", BookOpenCheck],
             ["wallet", "Portefeuille", Wallet],
             ["upload", "Publier", Upload],
             ["purchases", "Achats", Download],
@@ -440,6 +384,8 @@ export function TeacherDashboard({
             ))}
           </div>
         )}
+
+        {tab === "courses" && <TeacherCoursesPanel classes={classes} subjects={subjects} />}
 
         {tab === "wallet" && (
           <div className="space-y-4">

@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import type { AuthUser, CatalogSubject, Paper } from "../types";
 import { BrandLogo } from "./BrandLogo";
+import { CourseCatalog } from "./CourseCatalog";
 import { paperMatchesSearch } from "../../lib/catalog-search";
 
 type StorefrontHomeProps = {
@@ -53,6 +54,7 @@ const featuredSubjectRules = [
 export function StorefrontHome(props: StorefrontHomeProps) {
   const [selectedLevel, setSelectedLevel] = useState("");
   const [explorePage, setExplorePage] = useState(1);
+  const [exploreTab, setExploreTab] = useState<"papers" | "courses">("papers");
   const {
     papers, subjects, search, setSearch, user, cartCount, isCartOpen = false, purchasedIds, savedIds,
     activeSection,
@@ -91,6 +93,7 @@ export function StorefrontHome(props: StorefrontHomeProps) {
   const openExplorer = () => {
     setSelectedLevel("");
     setExplorePage(1);
+    setExploreTab("papers");
     onExplore();
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -101,11 +104,13 @@ export function StorefrontHome(props: StorefrontHomeProps) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const selectLevel = (level: string) => {
+    setExploreTab("papers");
     setSelectedLevel(level);
     setExplorePage(1);
     onSelectLevel(level);
   };
   const selectSubject = (subject: string) => {
+    setExploreTab("papers");
     setSelectedLevel("");
     setExplorePage(1);
     onSelectSubject(subject);
@@ -243,10 +248,16 @@ export function StorefrontHome(props: StorefrontHomeProps) {
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-black uppercase tracking-widest text-emerald-700">Catalogue</p>
-                <h1 id="explore-heading" className="mt-1 text-2xl font-black text-[#14243d]">Explorer les sujets</h1>
+                <h1 id="explore-heading" className="mt-1 text-2xl font-black text-[#14243d]">Explorer</h1>
               </div>
-              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">{papers.length} sujets</span>
+              {exploreTab === "papers" && <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">{papers.length} sujets</span>}
             </div>
+            <div className="mb-5 flex w-fit rounded-full border border-emerald-100 bg-white p-1 shadow-sm" role="tablist" aria-label="Type de contenu">
+              <button type="button" role="tab" aria-selected={exploreTab === "papers"} onClick={() => setExploreTab("papers")} className={`rounded-full px-5 py-2 text-xs font-black transition ${exploreTab === "papers" ? "bg-emerald-700 text-white" : "text-slate-600 hover:text-emerald-800"}`}>Sujets</button>
+              <button type="button" role="tab" aria-selected={exploreTab === "courses"} onClick={() => setExploreTab("courses")} className={`rounded-full px-5 py-2 text-xs font-black transition ${exploreTab === "courses" ? "bg-emerald-700 text-white" : "text-slate-600 hover:text-emerald-800"}`}>Cours</button>
+            </div>
+            {exploreTab === "courses" ? <CourseCatalog search={search} /> : (
+              <>
             <div className="mb-5 flex gap-2 overflow-x-auto pb-2" aria-label="Filtrer par niveau">
               <button type="button" onClick={() => { setSelectedLevel(""); setExplorePage(1); onExplore(); setSearch(""); }} className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold ${selectedLevel ? "bg-white text-slate-600" : "bg-emerald-700 text-white"}`}>Tous</button>
               {levels.map(({ label }) => (
@@ -308,6 +319,8 @@ export function StorefrontHome(props: StorefrontHomeProps) {
               )}
               </>
             ) : <p className="rounded-2xl border border-dashed border-emerald-200 bg-white p-8 text-center text-sm text-slate-500">Aucun sujet ne correspond à cette recherche.</p>}
+              </>
+            )}
           </section>
         )}
       </main>
