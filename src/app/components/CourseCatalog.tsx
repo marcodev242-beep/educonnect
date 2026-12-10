@@ -173,16 +173,38 @@ export function CourseCatalog({ search }: { search: string }) {
       </div>
 
       {filteredCourses.length ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-3 lg:gap-5 2xl:grid-cols-4">
           {filteredCourses.map(course => (
-            <button key={course.id} type="button" onClick={() => setSelectedId(course.id)} className="group flex h-full flex-col rounded-[24px] border border-slate-100 bg-white p-4 text-left shadow-[0_8px_24px_rgba(15,23,42,0.05)] transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg sm:p-5">
-              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-50 text-emerald-800"><BookOpen size={20} /></span>
-              <span className="mt-4 block text-lg font-black leading-tight text-slate-900 group-hover:text-emerald-800">{course.title}</span>
-              <span className="mt-2 block text-xs font-bold text-emerald-800">{course.level} · {course.subject}</span>
-              <span className="mt-2 line-clamp-3 flex-1 text-sm leading-6 text-slate-600">{course.description || "Découvrez les leçons de ce cours."}</span>
-              <span className="mt-4 flex w-full items-center justify-between border-t border-slate-100 pt-3 text-xs font-bold text-slate-500">
-                <span>{course.lessonCount} leçon{course.lessonCount === 1 ? "" : "s"}</span>
-                <span className="text-emerald-800">Consulter →</span>
+            <button key={course.id} type="button" onClick={() => setSelectedId(course.id)} aria-label={`Consulter le cours ${course.title}`} className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[22px] border border-emerald-100 bg-white text-left shadow-[0_6px_18px_rgba(15,23,42,0.08)] transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg sm:rounded-[26px]">
+              <span className="relative block aspect-[1.98] w-full overflow-hidden bg-slate-100">
+                <img
+                  src={/fran[cç]/i.test(course.subject) ? "/home-french.png" : "/home-math.png"}
+                  alt=""
+                  className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                />
+                <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-emerald-700 px-2.5 py-1 text-[9px] font-black text-white shadow-sm sm:left-3 sm:top-3 sm:text-[10px]">
+                  <BookOpen size={12} /> Cours
+                </span>
+                <span className="absolute right-2 top-2 rounded-full bg-white/95 px-2.5 py-1 text-[9px] font-black text-emerald-900 shadow-sm sm:right-3 sm:top-3 sm:text-[10px]">
+                  {course.lessonCount} leçon{course.lessonCount === 1 ? "" : "s"}
+                </span>
+              </span>
+              <span className="flex flex-1 flex-col p-3 sm:p-5">
+                <span className="line-clamp-2 min-h-10 text-sm font-black leading-tight text-[#14243d] transition group-hover:text-emerald-800 sm:min-h-12 sm:text-base">
+                  {course.title}
+                </span>
+                <span className="mt-2 line-clamp-1 text-[11px] font-semibold text-slate-500 sm:text-sm">
+                  {course.level} <span className="mx-1 text-slate-300">·</span> {course.subject}
+                </span>
+                <span className="mt-2 line-clamp-2 flex-1 text-xs leading-5 text-slate-600 sm:text-sm sm:leading-6">
+                  {course.description || "Découvrez les leçons de ce cours."}
+                </span>
+                <span className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[10px] font-bold text-slate-500 sm:mt-4 sm:text-xs">
+                  <span className="min-w-0 truncate">Par {course.teacher}</span>
+                  <span className="shrink-0 rounded-full bg-emerald-50 px-3 py-1.5 font-black text-emerald-800 transition group-hover:bg-emerald-700 group-hover:text-white">
+                    Consulter →
+                  </span>
+                </span>
               </span>
             </button>
           ))}
