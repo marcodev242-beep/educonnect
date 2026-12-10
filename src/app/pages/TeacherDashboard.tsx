@@ -106,7 +106,9 @@ export function TeacherDashboard({
   }, [uploadForm.classId, subjects, classes]);
 
   const updateUploadForm = (key: keyof typeof uploadForm) => (value: string) => {
-    setUploadForm(prev => ({ ...prev, [key]: value }));
+    setUploadForm(prev => key === "classId"
+      ? { ...prev, classId: value, subjectId: "" }
+      : { ...prev, [key]: value });
     setUploadStatus({ success: "", error: "" });
   };
 
@@ -710,9 +712,12 @@ export function TeacherDashboard({
                 <select
                   value={uploadForm.subjectId}
                   onChange={e => updateUploadForm('subjectId')(e.target.value)}
+                  disabled={!uploadForm.classId || filteredSubjects.length === 0}
                   className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100 bg-white transition-all"
                 >
-                  <option value="">Sélectionner</option>
+                  <option value="">
+                    {!uploadForm.classId ? "Sélectionnez d’abord un niveau" : filteredSubjects.length ? "Sélectionner" : "Aucune matière associée à ce niveau"}
+                  </option>
                   {filteredSubjects.map(s => <option key={s.id_matiere} value={s.id_matiere}>{s.nom_matiere}</option>)}
                 </select>
               </div>

@@ -1485,7 +1485,18 @@ app.put('/api/admin/matieres/:id/classes', async (req, res) => {
 app.get('/api/catalog', async (req, res) => {
   try {
     const [classesResult, matieresResult, schoolsResult, documentsResult, statsResult] = await Promise.all([
-      pool.query('SELECT id_classe, nom_classe, cycle, code_classe FROM niveaux ORDER BY nom_classe'),
+      pool.query(`
+        SELECT c.id_classe, c.nom_classe, c.cycle, c.code_classe,
+               COALESCE(
+                 array_agg(cm.id_matiere ORDER BY cm.id_matiere)
+                   FILTER (WHERE cm.id_matiere IS NOT NULL),
+                 ARRAY[]::text[]
+               ) AS subject_ids
+        FROM niveaux c
+        LEFT JOIN classes_matieres cm ON cm.id_classe = c.id_classe
+        GROUP BY c.id_classe, c.nom_classe, c.cycle, c.code_classe
+        ORDER BY c.nom_classe
+      `),
       pool.query('SELECT id_matiere, nom_matiere, code_matiere FROM matieres ORDER BY nom_matiere'),
       pool.query('SELECT id_etablissement, nom_etablissement FROM etablissements WHERE est_verifie = true ORDER BY nom_etablissement'),
       pool.query(`

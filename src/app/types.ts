@@ -84,6 +84,7 @@ export interface CatalogClass {
   nom_classe: string;
   cycle: string;
   code_classe?: string;
+  subject_ids: string[];
 }
 
 export interface CatalogSubject {
