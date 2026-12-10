@@ -83,22 +83,39 @@ const setSession = async (res: Response, user: SessionUser) => {
   res.setHeader('Set-Cookie', `educonnect_session=${token}; Max-Age=${SESSION_TTL_MS / 1000}; Path=/; HttpOnly; SameSite=Lax${secure}`)
 }
 
+const toAppRole = (dbRole: string): UserRole => {
+  const role = dbRole.toLowerCase()
+  if (role.includes('admin')) return 'admin'
+  if (role.includes('enseign') || role.includes('teacher') || role.includes('prof')) return 'teacher'
+  return 'student'
+}
+
 const requireAuth = async (req: Request, res: Response, next: NextFunction) => {
   const token = parseCookies(req.headers.cookie).educonnect_session
   if (!token) return res.status(401).json({ error: 'Authentification requise' })
   try {
     const result = await pool.query(
-      `SELECT id_user, role, id_school FROM auth_sessions WHERE token = $1 AND expires_at > NOW() LIMIT 1`,
+      `SELECT s.id_user, s.role, s.id_school, u.role AS user_role
+       FROM auth_sessions s
+       LEFT JOIN utilisateurs u ON u.id_utilisateur = s.id_user
+       WHERE s.token = $1 AND s.expires_at > NOW()
+       LIMIT 1`,
       [token],
     )
     if (!result.rowCount) {
       await pool.query('DELETE FROM auth_sessions WHERE token = $1', [token])
       return res.status(401).json({ error: 'Authentification requise' })
     }
+    const session = result.rows[0]
+    const role: UserRole = session.role === 'school'
+      ? 'school'
+      : session.user_role
+        ? toAppRole(session.user_role)
+        : session.role
     ;(req as any).auth = {
-      id: result.rows[0].id_user,
-      role: result.rows[0].role,
-      schoolId: result.rows[0].id_school,
+      id: session.id_user,
+      role,
+      schoolId: session.id_school,
     } satisfies SessionUser
     return next()
   } catch (error) {
@@ -675,13 +692,6 @@ const splitFullName = (fullName: string) => {
   if (parts.length === 0) return { prenom: 'Utilisateur', nom: 'EduConnect' }
   if (parts.length === 1) return { prenom: parts[0], nom: parts[0] }
   return { prenom: parts[0], nom: parts.slice(1).join(' ') }
-}
-
-const toAppRole = (dbRole: string): UserRole | 'admin' => {
-  const role = dbRole.toLowerCase()
-  if (role.includes('admin')) return 'admin'
-  if (role.includes('enseign')) return 'teacher'
-  return 'student'
 }
 
 const authUserResponse = (user: any, role: UserRole) => ({
